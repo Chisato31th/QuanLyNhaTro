@@ -1,0 +1,10 @@
+@{
+    ViewData["Title"] = "Không có quyền truy cập";
+    if (User.Identity?.IsAuthenticated != true) { Layout = null; }
+}
+<div class="text-center py-5">
+    <div class="display-1 fw-bold text-danger">403</div>
+    <h3 class="mb-3"><i class="bi bi-shield-lock me-2"></i>Không có quyền truy cập</h3>
+    <p class="text-muted">Tài khoản của bạn không được phép thực hiện chức năng này. Vui lòng liên hệ chủ nhà (Admin) nếu cần.</p>
+    <a href="/" class="btn btn-primary"><i class="bi bi-house me-1"></i>Về trang tổng quan</a>
+</div>

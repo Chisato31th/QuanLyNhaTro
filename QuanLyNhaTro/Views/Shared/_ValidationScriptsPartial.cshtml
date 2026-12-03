@@ -1,0 +1,17 @@
+﻿<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+<script>
+    // Thông báo mặc định tiếng Việt cho jQuery Validation
+    jQuery.extend(jQuery.validator.messages, {
+        required: 'Vui lòng nhập thông tin này.',
+        email: 'Email không đúng định dạng.',
+        number: 'Vui lòng nhập số hợp lệ.',
+        digits: 'Chỉ được nhập chữ số.',
+        date: 'Ngày không hợp lệ.',
+        min: jQuery.validator.format('Giá trị phải lớn hơn hoặc bằng {0}.'),
+        max: jQuery.validator.format('Giá trị phải nhỏ hơn hoặc bằng {0}.'),
+        range: jQuery.validator.format('Giá trị phải từ {0} đến {1}.'),
+        minlength: jQuery.validator.format('Nhập ít nhất {0} ký tự.'),
+        maxlength: jQuery.validator.format('Nhập tối đa {0} ký tự.')
+    });
+</script>

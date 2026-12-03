@@ -1,0 +1,95 @@
+@model KhachThueChiTietVM
+@{
+    var k = Model.Khach;
+    ViewData["Title"] = k.HoTen;
+    var dangThue = Model.LichSuThue.FirstOrDefault(x => x.NgayRa == null && x.HopDong.TrangThai == TrangThaiHopDong.HieuLuc);
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-person-vcard me-2"></i>@k.HoTen</h4>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Danh sách</a>
+        <a asp-action="Sua" asp-route-id="@k.MaKhachThue" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Sửa</a>
+        @if (User.LaAdmin())
+        {
+            <form asp-action="Xoa" asp-route-id="@k.MaKhachThue" method="post" class="d-inline"
+                  data-confirm="Xóa khách thuê @k.HoTen? Thao tác này không thể hoàn tác.">
+                <button class="btn btn-outline-danger" disabled="@(!Model.CoTheXoa)" title="@(Model.CoTheXoa ? null : "Khách đã có tên trong hợp đồng nên không xóa được")"><i class="bi bi-trash"></i> Xóa</button>
+            </form>
+        }
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">Thông tin cá nhân</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-5">Ngày sinh</dt><dd class="col-7">@DinhDang.Ngay(k.NgaySinh)</dd>
+                    <dt class="col-5">Giới tính</dt><dd class="col-7">@k.GioiTinh</dd>
+                    <dt class="col-5">CCCD</dt><dd class="col-7">@k.CCCD</dd>
+                    <dt class="col-5">Điện thoại</dt><dd class="col-7">@k.SoDienThoai</dd>
+                    <dt class="col-5">Email</dt><dd class="col-7 text-break">@k.Email</dd>
+                    <dt class="col-5">Quê quán</dt><dd class="col-7">@k.QueQuan</dd>
+                    <dt class="col-5">Nghề nghiệp</dt><dd class="col-7">@k.NgheNghiep</dd>
+                    <dt class="col-5">Ghi chú</dt><dd class="col-7 small">@k.GhiChu</dd>
+                    <dt class="col-5">Ngày tạo</dt><dd class="col-7">@DinhDang.NgayGio(k.NgayTao)</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="row g-3 mb-3">
+            <div class="col-sm-4">
+                <div class="card stat-card"><div class="card-body">
+                    <div class="small text-muted">Tình trạng</div>
+                    @if (dangThue != null)
+                    {
+                        <div class="stat-value text-primary">Đang thuê @dangThue.HopDong.Phong.TenPhong</div>
+                    }
+                    else
+                    {
+                        <div class="stat-value text-secondary">Hiện không thuê phòng nào</div>
+                    }
+                </div></div>
+            </div>
+            <div class="col-sm-4">
+                <div class="card stat-card"><div class="card-body">
+                    <div class="small text-muted">Tổng tiền đã trả</div>
+                    <div class="stat-value text-success">@DinhDang.Tien(Model.TongDaTra)</div>
+                </div></div>
+            </div>
+            <div class="col-sm-4">
+                <div class="card stat-card"><div class="card-body">
+                    <div class="small text-muted">Còn nợ</div>
+                    <div class="stat-value @(Model.ConNo > 0 ? "text-danger" : "")">@DinhDang.Tien(Model.ConNo)</div>
+                </div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="bi bi-clock-history me-2"></i>Lịch sử thuê (@Model.LichSuThue.Count lần)</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Phòng</th><th>Số HĐ</th><th>Vai trò</th><th>Ngày vào</th><th>Ngày ra</th><th>Trạng thái HĐ</th></tr></thead>
+                    <tbody>
+                        @if (Model.LichSuThue.Count == 0)
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-3">Khách chưa từng thuê phòng.</td></tr>
+                        }
+                        @foreach (var x in Model.LichSuThue)
+                        {
+                            <tr>
+                                <td><a asp-controller="Phong" asp-action="ChiTiet" asp-route-id="@x.HopDong.MaPhong">@x.HopDong.Phong.TenPhong</a></td>
+                                <td><a asp-controller="HopDong" asp-action="ChiTiet" asp-route-id="@x.MaHopDong">@x.HopDong.SoHopDong</a></td>
+                                <td>@(x.LaNguoiDaiDien ? "Đại diện" : "Ở cùng")</td>
+                                <td>@DinhDang.Ngay(x.NgayVao)</td>
+                                <td>@(x.NgayRa.HasValue ? DinhDang.Ngay(x.NgayRa) : "Đang ở")</td>
+                                <td><span class="badge text-bg-@TrangThaiHopDong.Mau(x.HopDong.TrangThai)">@TrangThaiHopDong.Nhan(x.HopDong.TrangThai)</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer small text-muted">Tiền đã trả / còn nợ tính trên các hợp đồng mà khách là người đại diện.</div>
+        </div>
+    </div>
+</div>

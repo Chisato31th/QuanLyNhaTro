@@ -1,0 +1,139 @@
+@model HoaDonHangLoatVM
+@{
+    ViewData["Title"] = "Lập hóa đơn hàng loạt";
+    var namNay = DateTime.Today.Year;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-collection me-2"></i>Lập hóa đơn hàng loạt – kỳ @DinhDang.Ky(Model.Thang, Model.Nam)</h4>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Danh sách hóa đơn</a>
+</div>
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-5 col-md-2">
+            <label class="form-label small mb-1">Tháng</label>
+            <select name="thang" class="form-select">
+                @for (int t = 1; t <= 12; t++) { <option value="@t" selected="@(t == Model.Thang)">Tháng @t</option> }
+            </select>
+        </div>
+        <div class="col-4 col-md-2">
+            <label class="form-label small mb-1">Năm</label>
+            <select name="nam" class="form-select">
+                @for (int n = namNay - 3; n <= namNay; n++) { <option value="@n" selected="@(n == Model.Nam)">@n</option> }
+            </select>
+        </div>
+        <div class="col-3 col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-eye"></i> Xem trước</button></div>
+    </div>
+</form>
+
+@if (Model.LaTuongLai)
+{
+    <div class="alert alert-warning">Kỳ @DinhDang.Ky(Model.Thang, Model.Nam) ở tương lai, chưa thể lập hóa đơn.</div>
+}
+else
+{
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Sẽ lập</div><div class="stat-value text-success">@Model.SeLap.Count</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Tổng tiền dự kiến</div><div class="stat-value">@DinhDang.Tien(Model.SeLap.Sum(x => x.TongCong))</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Thiếu chỉ số</div><div class="stat-value text-warning">@Model.ThieuChiSo.Count</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Đã có hóa đơn (bỏ qua)</div><div class="stat-value text-secondary">@Model.DaCo.Count</div></div></div></div>
+    </div>
+
+    @if (Model.SeLap.Count > 0)
+    {
+        <form asp-action="HangLoat" method="post" data-confirm="Lập hóa đơn cho các hợp đồng đã chọn trong kỳ @DinhDang.Ky(Model.Thang, Model.Nam)?" data-confirm-button="Lập hóa đơn" data-confirm-title="Xác nhận lập hàng loạt">
+            <input type="hidden" name="thang" value="@Model.Thang" />
+            <input type="hidden" name="nam" value="@Model.Nam" />
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span class="text-success"><i class="bi bi-check2-square me-1"></i>Hóa đơn sẽ lập (@Model.SeLap.Count)</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="small text-nowrap">Hạn thanh toán</label>
+                        <input type="date" name="hanThanhToan" value="@Model.HanThanhToan.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                    </div>
+                    @if (Model.HanThanhToan < DateTime.Today)
+                    {
+                        <div class="w-100 small text-warning"><i class="bi bi-exclamation-triangle"></i> Hạn mặc định (ngày 10 tháng sau kỳ) đã qua so với hôm nay – các hóa đơn sẽ tính là quá hạn ngay. Có thể đổi hạn trước khi lập.</div>
+                    }
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light"><tr><th><input type="checkbox" class="form-check-input" id="chonTatCa" checked /></th><th>Số hóa đơn</th><th>Phòng</th><th>Hợp đồng</th><th>Người đại diện</th><th class="tien">Phòng</th><th class="tien">Điện</th><th class="tien">Nước</th><th class="tien">Dịch vụ</th><th class="tien">Tổng</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var x in Model.SeLap)
+                            {
+                                <tr>
+                                    <td><input type="checkbox" class="form-check-input chk-hd" name="maHopDongs" value="@x.MaHopDong" checked /></td>
+                                    <td>HD@(x.Nam.ToString("0000"))@(x.Thang.ToString("00"))-@x.TenPhong</td>
+                                    <td class="fw-semibold">@x.TenPhong</td>
+                                    <td>@x.SoHopDong</td>
+                                    <td>@x.NguoiDaiDien</td>
+                                    <td class="tien">@DinhDang.Tien(x.TienPhong)</td>
+                                    <td class="tien">@DinhDang.Tien(x.TienDien)</td>
+                                    <td class="tien">@DinhDang.Tien(x.TienNuoc)</td>
+                                    <td class="tien">@DinhDang.Tien(x.TienDichVu)</td>
+                                    <td class="tien fw-bold">@DinhDang.Tien(x.TongCong)</td>
+                                    <td><button type="button" class="btn btn-sm btn-link p-0" data-bs-toggle="collapse" data-bs-target="#ct_@x.MaHopDong">Chi tiết</button></td>
+                                </tr>
+                                <tr class="collapse" id="ct_@x.MaHopDong"><td></td><td colspan="10" class="bg-light"><partial name="_BangDuKien" model="x" /></td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer text-end">
+                    <button class="btn btn-success"><i class="bi bi-check2-all me-1"></i>Lập các hóa đơn đã chọn</button>
+                </div>
+            </div>
+        </form>
+    }
+    else
+    {
+        <div class="alert alert-light border">Không có hóa đơn nào có thể lập cho kỳ này.</div>
+    }
+
+    @if (Model.ThieuChiSo.Count > 0)
+    {
+        <div class="card mb-3 border-warning">
+            <div class="card-header text-warning-emphasis d-flex justify-content-between">
+                <span><i class="bi bi-exclamation-triangle me-1"></i>Phòng còn thiếu chỉ số (@Model.ThieuChiSo.Count)</span>
+                <a asp-controller="ChiSo" asp-action="Index" asp-route-thang="@Model.Thang" asp-route-nam="@Model.Nam" class="btn btn-sm btn-warning">Ghi chỉ số kỳ này</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach (var (hd, loi) in Model.ThieuChiSo)
+                {
+                    <li class="list-group-item">@hd.Phong.TenPhong – @hd.SoHopDong – @hd.KhachDaiDien.HoTen: <span class="text-muted">@loi</span></li>
+                }
+            </ul>
+        </div>
+    }
+    @if (Model.DaCo.Count > 0)
+    {
+        <div class="card mb-3">
+            <div class="card-header text-secondary"><i class="bi bi-skip-forward me-1"></i>Phòng đã có hóa đơn – sẽ bỏ qua (@Model.DaCo.Count)</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var (hd, h) in Model.DaCo)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>@hd.Phong.TenPhong – @hd.SoHopDong</span>
+                        <span><a asp-action="ChiTiet" asp-route-id="@h.MaHoaDon">@h.SoHoaDon</a> · @DinhDang.Tien(h.TongTien) · <span class="badge text-bg-@TrangThaiHoaDon.Mau(h.TrangThai)">@TrangThaiHoaDon.Nhan(h.TrangThai)</span></span>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+    @if (Model.LoiKhac.Count > 0)
+    {
+        <div class="card mb-3 border-danger">
+            <div class="card-header text-danger">Không thể lập (@Model.LoiKhac.Count)</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var (hd, loi) in Model.LoiKhac) { <li class="list-group-item">@hd.Phong.TenPhong – @hd.SoHopDong: @loi</li> }
+            </ul>
+        </div>
+    }
+}
+@section Scripts {
+    <script>
+        document.getElementById('chonTatCa')?.addEventListener('change', function () {
+            document.querySelectorAll('.chk-hd').forEach(c => c.checked = this.checked);
+        });
+    </script>
+}

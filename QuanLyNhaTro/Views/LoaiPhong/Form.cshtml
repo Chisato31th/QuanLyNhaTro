@@ -1,0 +1,48 @@
+@model LoaiPhongFormVM
+@{
+    var laThem = Model.MaLoaiPhong == 0;
+    ViewData["Title"] = laThem ? "Thêm loại phòng" : "Sửa loại phòng";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-grid-3x3-gap me-2"></i>@ViewData["Title"]</div>
+            <div class="card-body">
+                <form asp-action="@(laThem ? "Them" : "Sua")" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                    <input type="hidden" asp-for="MaLoaiPhong" />
+                    <div class="mb-3">
+                        <label asp-for="TenLoaiPhong" class="form-label"></label>
+                        <input asp-for="TenLoaiPhong" class="form-control" />
+                        <span asp-validation-for="TenLoaiPhong" class="text-danger small"></span>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-4 mb-3">
+                            <label asp-for="DienTich" class="form-label"></label>
+                            <input asp-for="DienTich" type="number" step="0.1" min="0.1" class="form-control" />
+                            <span asp-validation-for="DienTich" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4 mb-3">
+                            <label asp-for="SoNguoiToiDa" class="form-label"></label>
+                            <input asp-for="SoNguoiToiDa" type="number" min="1" class="form-control" />
+                            <span asp-validation-for="SoNguoiToiDa" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4 mb-3">
+                            <label asp-for="GiaThueMacDinh" class="form-label"></label>
+                            <input asp-for="GiaThueMacDinh" type="number" step="1000" min="0" class="form-control" />
+                            <span asp-validation-for="GiaThueMacDinh" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="MoTa" class="form-label"></label>
+                        <textarea asp-for="MoTa" rows="3" class="form-control"></textarea>
+                        <span asp-validation-for="MoTa" class="text-danger small"></span>
+                    </div>
+                    <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Lưu</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

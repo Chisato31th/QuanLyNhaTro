@@ -1,0 +1,75 @@
+@model HopDongIndexVM
+@{
+    ViewData["Title"] = "Hợp đồng";
+    var homNay = DateTime.Today;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Hợp đồng thuê phòng</h4>
+    <a asp-action="Tao" class="btn btn-primary"><i class="bi bi-file-earmark-plus me-1"></i>Lập hợp đồng</a>
+</div>
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small mb-1">Tìm theo số hợp đồng, phòng hoặc tên khách</label>
+            <input name="tuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="VD: HDTP-001, P101, Nguyễn..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Trạng thái</label>
+            <select name="trangThai" class="form-select">
+                <option value="">Tất cả</option>
+                @foreach (var s in TrangThaiHopDong.TatCa)
+                {
+                    <option value="@s" selected="@(Model.TrangThai == s)">@TrangThaiHopDong.Nhan(s)</option>
+                }
+                <option value="SapHetHan" selected="@(Model.TrangThai == "SapHetHan")">Sắp hết hạn (≤ 30 ngày)</option>
+                <option value="QuaHan" selected="@(Model.TrangThai == "QuaHan")">Quá hạn</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button class="btn btn-primary w-100"><i class="bi bi-search"></i> Lọc</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Xóa lọc"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Số HĐ</th><th>Phòng</th><th>Người đại diện</th><th>Bắt đầu</th><th>Kết thúc</th><th class="tien">Giá thuê</th><th class="text-center">Số người</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody>
+                @if (Model.Trang.Items.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-4">Không có hợp đồng nào.</td></tr>
+                }
+                @foreach (var h in Model.Trang.Items)
+                {
+                    var conNgay = (h.NgayKetThuc - homNay).Days;
+                    <tr>
+                        <td class="fw-semibold"><a asp-action="ChiTiet" asp-route-id="@h.MaHopDong">@h.SoHopDong</a></td>
+                        <td><a asp-controller="Phong" asp-action="ChiTiet" asp-route-id="@h.MaPhong">@h.Phong.TenPhong</a></td>
+                        <td>@h.KhachDaiDien.HoTen</td>
+                        <td>@DinhDang.Ngay(h.NgayBatDau)</td>
+                        <td>@DinhDang.Ngay(h.NgayKetThuc)</td>
+                        <td class="tien">@DinhDang.Tien(h.GiaThue)</td>
+                        <td class="text-center">@h.SoNguoiO</td>
+                        <td>
+                            <span class="badge text-bg-@TrangThaiHopDong.Mau(h.TrangThai)">@TrangThaiHopDong.Nhan(h.TrangThai)</span>
+                            @if (h.TrangThai == TrangThaiHopDong.HieuLuc && conNgay < 0)
+                            {
+                                <span class="badge text-bg-danger">Quá hạn @(-conNgay) ngày</span>
+                            }
+                            else if (h.TrangThai == TrangThaiHopDong.HieuLuc && conNgay <= 30)
+                            {
+                                <span class="badge text-bg-warning">Sắp hết hạn (còn @conNgay ngày)</span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="ChiTiet" asp-route-id="@h.MaHopDong" class="btn btn-sm btn-outline-secondary" title="Chi tiết"><i class="bi bi-eye"></i></a>
+                            <a asp-action="In" asp-route-id="@h.MaHopDong" target="_blank" class="btn btn-sm btn-outline-secondary" title="In hợp đồng"><i class="bi bi-printer"></i></a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<partial name="_PhanTrang" model="Model.Trang.ThongTin" />

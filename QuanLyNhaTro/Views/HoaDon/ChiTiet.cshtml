@@ -1,0 +1,161 @@
+@model HoaDonChiTietVM
+@{
+    var h = Model.HoaDon;
+    ViewData["Title"] = $"Hóa đơn {h.SoHoaDon}";
+    var laAdmin = User.LaAdmin();
+    var tongKhoan = h.TienPhong + h.TienDien + h.TienNuoc + h.TienDichVu;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0">
+        <i class="bi bi-receipt me-2"></i>Hóa đơn @h.SoHoaDon
+        <span class="badge text-bg-@TrangThaiHoaDon.Mau(h.TrangThai) fs-6 align-middle">@TrangThaiHoaDon.Nhan(h.TrangThai)</span>
+        @if (Model.QuaHan) { <span class="badge text-bg-danger fs-6 align-middle">Quá hạn @((DateTime.Today - h.HanThanhToan).Days) ngày</span> }
+    </h4>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Danh sách</a>
+        <a asp-action="In" asp-route-id="@h.MaHoaDon" target="_blank" class="btn btn-outline-dark"><i class="bi bi-printer me-1"></i>In hóa đơn (A5)</a>
+        @if (Model.CoTheSua)
+        {
+            <a asp-action="Sua" asp-route-id="@h.MaHoaDon" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Sửa giảm trừ / hạn</a>
+        }
+        @if (laAdmin && Model.CoTheHuy)
+        {
+            <form asp-action="Huy" asp-route-id="@h.MaHoaDon" method="post" class="d-inline"
+                  data-confirm="Hủy hóa đơn @h.SoHoaDon? Hóa đơn sẽ chuyển sang trạng thái Đã hủy và không tính vào công nợ, doanh thu." data-confirm-button="Hủy hóa đơn">
+                <button class="btn btn-outline-danger"><i class="bi bi-x-circle me-1"></i>Hủy hóa đơn</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">Thông tin hóa đơn</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-sm-6">
+                        <dl class="row mb-0">
+                            <dt class="col-5">Kỳ</dt><dd class="col-7">Tháng @h.Thang/@h.Nam</dd>
+                            <dt class="col-5">Phòng</dt><dd class="col-7"><a asp-controller="Phong" asp-action="ChiTiet" asp-route-id="@h.MaPhong">@h.Phong.TenPhong</a></dd>
+                            <dt class="col-5">Hợp đồng</dt><dd class="col-7"><a asp-controller="HopDong" asp-action="ChiTiet" asp-route-id="@h.MaHopDong">@h.HopDong.SoHopDong</a></dd>
+                            <dt class="col-5">Đại diện</dt><dd class="col-7">@h.HopDong.KhachDaiDien.HoTen</dd>
+                        </dl>
+                    </div>
+                    <div class="col-sm-6">
+                        <dl class="row mb-0">
+                            <dt class="col-5">Ngày lập</dt><dd class="col-7">@DinhDang.Ngay(h.NgayLap)</dd>
+                            <dt class="col-5">Hạn TT</dt><dd class="col-7 @(Model.QuaHan ? "text-danger fw-semibold" : "")">@DinhDang.Ngay(h.HanThanhToan)</dd>
+                            <dt class="col-5">Ghi chú</dt><dd class="col-7 small">@h.GhiChu</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header">Chi tiết các khoản <small class="text-muted fw-normal">(đơn giá đã lưu tại thời điểm lập)</small></div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light"><tr><th>#</th><th>Khoản</th><th>Nội dung</th><th class="text-end">Số lượng</th><th class="tien">Đơn giá</th><th class="tien">Thành tiền</th></tr></thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Dongs.Count; i++)
+                        {
+                            var d = Model.Dongs[i];
+                            <tr>
+                                <td>@(i + 1)</td>
+                                <td><span class="badge text-bg-@LoaiKhoan.Mau(d.LoaiKhoan)">@LoaiKhoan.Nhan(d.LoaiKhoan)</span></td>
+                                <td>@d.NoiDung</td>
+                                <td class="text-end">@d.SoLuong</td>
+                                <td class="tien">@DinhDang.Tien(d.DonGia)</td>
+                                <td class="tien">@DinhDang.Tien(d.ThanhTien)</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr><td colspan="5" class="text-end">Tiền phòng / điện / nước / dịch vụ</td><td class="tien small">@DinhDang.So(h.TienPhong) / @DinhDang.So(h.TienDien) / @DinhDang.So(h.TienNuoc) / @DinhDang.So(h.TienDichVu)</td></tr>
+                        <tr><td colspan="5" class="text-end">Cộng các khoản</td><td class="tien">@DinhDang.Tien(tongKhoan)</td></tr>
+                        <tr><td colspan="5" class="text-end">Giảm trừ</td><td class="tien">− @DinhDang.Tien(h.GiamTru)</td></tr>
+                        <tr class="table-light fs-5"><td colspan="5" class="text-end fw-bold">TỔNG TIỀN</td><td class="tien fw-bold text-primary">@DinhDang.Tien(h.TongTien)</td></tr>
+                        <tr><td colspan="6" class="text-end fst-italic small">Bằng chữ: @DocSo.ThanhChu(h.TongTien)</td></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between"><span>Tổng tiền</span><b>@DinhDang.Tien(h.TongTien)</b></div>
+                <div class="d-flex justify-content-between text-success"><span>Đã thanh toán</span><b>@DinhDang.Tien(h.DaThanhToan)</b></div>
+                <hr class="my-2" />
+                <div class="d-flex justify-content-between fs-5 @(Model.ConNo > 0 ? "text-danger" : "")"><span>Còn nợ</span><b>@DinhDang.Tien(Model.ConNo)</b></div>
+            </div>
+        </div>
+
+        @if (Model.ConNo > 0)
+        {
+            var f = Model.FormThu;
+            <div class="card mb-3 border-success">
+                <div class="card-header text-success"><i class="bi bi-cash-coin me-1"></i>Ghi nhận thanh toán</div>
+                <div class="card-body">
+                    <form asp-controller="ThanhToan" asp-action="ThuTien" method="post">
+                        <input type="hidden" name="MaHoaDon" value="@h.MaHoaDon" />
+                        <input type="hidden" name="ReturnUrl" value="@Url.Action("ChiTiet", new { id = h.MaHoaDon })" />
+                        <div class="mb-2">
+                            <label class="form-label small mb-1">Số tiền (₫)</label>
+                            <input type="number" name="SoTien" value="@f.SoTien?.ToString("0")" min="1" max="@Model.ConNo.ToString("0")" step="1" class="form-control" required />
+                            <div class="form-text">Tối đa @DinhDang.Tien(Model.ConNo).</div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small mb-1">Ngày thanh toán</label>
+                            <input type="date" name="NgayThanhToan" value="@f.NgayThanhToan?.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small mb-1">Phương thức</label>
+                            <select name="PhuongThuc" class="form-select">
+                                @foreach (var p in PhuongThucThanhToan.TatCa) { <option value="@p">@PhuongThucThanhToan.Nhan(p)</option> }
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small mb-1">Ghi chú</label>
+                            <input name="GhiChu" maxlength="300" class="form-control" />
+                        </div>
+                        <button class="btn btn-success w-100"><i class="bi bi-check2-circle me-1"></i>Thu tiền</button>
+                        <div class="form-text">Người thu: @User.HoTen()</div>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-clock-history me-1"></i>Lịch sử thanh toán (@Model.ThanhToans.Count)</div>
+            <ul class="list-group list-group-flush">
+                @if (Model.ThanhToans.Count == 0)
+                {
+                    <li class="list-group-item text-muted small">Chưa có lần thanh toán nào.</li>
+                }
+                @foreach (var t in Model.ThanhToans)
+                {
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <b class="text-success">@DinhDang.Tien(t.SoTien)</b>
+                            <span class="small">@DinhDang.Ngay(t.NgayThanhToan)</span>
+                        </div>
+                        <div class="small text-muted d-flex justify-content-between align-items-center">
+                            <span><span class="badge text-bg-@PhuongThucThanhToan.Mau(t.PhuongThuc)">@PhuongThucThanhToan.Nhan(t.PhuongThuc)</span> · @t.NguoiThu @(string.IsNullOrEmpty(t.GhiChu) ? "" : "· " + t.GhiChu)</span>
+                            @if (laAdmin)
+                            {
+                                <form asp-controller="ThanhToan" asp-action="Xoa" asp-route-id="@t.MaThanhToan" method="post" class="d-inline"
+                                      data-confirm="Xóa phiếu thu @DinhDang.Tien(t.SoTien) ngày @DinhDang.Ngay(t.NgayThanhToan)? Số đã thu và trạng thái hóa đơn sẽ được tính lại." data-confirm-button="Xóa phiếu thu">
+                                    <input type="hidden" name="returnUrl" value="@Url.Action("ChiTiet", new { id = h.MaHoaDon })" />
+                                    <button class="btn btn-sm btn-link text-danger p-0" title="Xóa phiếu thu nhập nhầm"><i class="bi bi-trash"></i></button>
+                                </form>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

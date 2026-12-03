@@ -1,0 +1,115 @@
+﻿@model ChiSoLichSuVM
+@{
+    ViewData["Title"] = Model.Phong != null ? $"Lịch sử chỉ số {Model.Phong.TenPhong}" : "Lịch sử chỉ số";
+    var nhan = Model.ChiSos.Select(c => DinhDang.Ky(c.Thang, c.Nam)).ToList();
+    var dien = Model.ChiSos.Select(c => c.ChiSoDienMoi - c.ChiSoDienCu).ToList();
+    var nuoc = Model.ChiSos.Select(c => c.ChiSoNuocMoi - c.ChiSoNuocCu).ToList();
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-graph-up me-2"></i>Lịch sử chỉ số điện nước</h4>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-lightning-charge"></i> Ghi chỉ số theo kỳ</a>
+</div>
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-sm-6 col-md-4">
+            <label class="form-label small mb-1">Chọn phòng</label>
+            <select name="maPhong" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Chọn phòng --</option>
+                @foreach (var p in Model.Phongs)
+                {
+                    <option value="@p.MaPhong" selected="@(p.MaPhong == Model.MaPhong)">@p.TenPhong (@TrangThaiPhong.Nhan(p.TrangThai))</option>
+                }
+            </select>
+        </div>
+    </div>
+</form>
+
+@if (Model.Phong == null)
+{
+    <div class="alert alert-light border text-center">Chọn một phòng để xem lịch sử chỉ số và biểu đồ tiêu thụ.</div>
+}
+else if (Model.ChiSos.Count == 0)
+{
+    <div class="alert alert-light border text-center">Phòng @Model.Phong.TenPhong chưa có chỉ số nào.</div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header">Biểu đồ tiêu thụ – phòng @Model.Phong.TenPhong</div>
+                <div class="card-body"><canvas id="bieuDo" height="260"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header">Tổng hợp</div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-7">Số kỳ đã ghi</dt><dd class="col-5">@Model.ChiSos.Count</dd>
+                        <dt class="col-7">Điện TB/kỳ</dt><dd class="col-5">@DinhDang.So((decimal)dien.Average()) kWh</dd>
+                        <dt class="col-7">Điện cao nhất</dt><dd class="col-5">@dien.Max() kWh</dd>
+                        <dt class="col-7">Nước TB/kỳ</dt><dd class="col-5">@DinhDang.So((decimal)nuoc.Average()) m³</dd>
+                        <dt class="col-7">Nước cao nhất</dt><dd class="col-5">@nuoc.Max() m³</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th>Kỳ</th><th class="text-end">Điện cũ</th><th class="text-end">Điện mới</th><th class="text-end">kWh</th><th class="text-end">Nước cũ</th><th class="text-end">Nước mới</th><th class="text-end">m³</th><th>Ngày ghi</th><th>Người ghi</th><th>Ghi chú</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var c in Model.ChiSos.AsEnumerable().Reverse())
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@DinhDang.Ky(c.Thang, c.Nam)</td>
+                                    <td class="text-end">@c.ChiSoDienCu</td><td class="text-end">@c.ChiSoDienMoi</td><td class="text-end fw-semibold">@(c.ChiSoDienMoi - c.ChiSoDienCu)</td>
+                                    <td class="text-end">@c.ChiSoNuocCu</td><td class="text-end">@c.ChiSoNuocMoi</td><td class="text-end fw-semibold">@(c.ChiSoNuocMoi - c.ChiSoNuocCu)</td>
+                                    <td>@DinhDang.Ngay(c.NgayGhi)</td><td>@c.NguoiGhi</td><td class="small">@c.GhiChu</td>
+                                    <td class="text-end">
+                                        @if (Model.KyDaLapHoaDon.Contains((c.Nam, c.Thang)))
+                                        {
+                                            <span class="badge text-bg-secondary" title="Đã lập hóa đơn, không sửa được"><i class="bi bi-lock"></i></span>
+                                        }
+                                        else
+                                        {
+                                            <a asp-action="Index" asp-route-thang="@c.Thang" asp-route-nam="@c.Nam" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (Model.ChiSos.Count > 0)
+    {
+        <script src="~/lib/chart.js/dist/chart.umd.min.js"></script>
+        <script>
+            new Chart(document.getElementById('bieuDo'), {
+                type: 'bar',
+                data: {
+                    labels: @Json.Serialize(nhan),
+                    datasets: [
+                        { label: 'Điện (kWh)', data: @Json.Serialize(dien), backgroundColor: 'rgba(255,193,7,.75)', yAxisID: 'y' },
+                        { label: 'Nước (m³)', data: @Json.Serialize(nuoc), type: 'line', borderColor: '#0dcaf0', backgroundColor: '#0dcaf0', tension: .3, yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'kWh' } },
+                        y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'm³' } }
+                    }
+                }
+            });
+        </script>
+    }
+}

@@ -1,0 +1,103 @@
+@model HopDong
+@{
+    Layout = null;
+    var nt = (Microsoft.Extensions.Configuration.IConfigurationSection)ViewBag.NhaTro;
+    var nguoiO = Model.HopDong_KhachThues.OrderByDescending(x => x.LaNguoiDaiDien).ThenBy(x => x.NgayVao).ToList();
+    var daiDien = Model.KhachDaiDien;
+    var dichVu = Model.HopDong_DichVus.Where(x => x.DichVu.DangApDung).OrderBy(x => x.MaDichVu).ToList();
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hợp đồng @Model.SoHopDong</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body { background: #e9ecef; font-family: "Times New Roman", serif; font-size: 15px; }
+        .trang { background: #fff; max-width: 210mm; margin: 20px auto; padding: 18mm 20mm; box-shadow: 0 0 8px rgba(0,0,0,.15); }
+        h1 { font-size: 20px; font-weight: bold; text-align: center; margin: 12px 0 4px; }
+        .quoc-hieu { text-align: center; font-weight: bold; }
+        .dieu { font-weight: bold; margin-top: 10px; }
+        table.tbl td, table.tbl th { border: 1px solid #333; padding: 3px 6px; }
+        @@page { size: A4; margin: 15mm; }
+        @@media print {
+            body { background: #fff; }
+            .trang { box-shadow: none; margin: 0; padding: 0; max-width: none; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="text-center my-3 no-print">
+        <button onclick="window.print()" class="btn btn-primary">🖨 In hợp đồng</button>
+        <a href="@Url.Action("ChiTiet", new { id = Model.MaHopDong })" class="btn btn-outline-secondary">Quay lại</a>
+    </div>
+    <div class="trang">
+        <div class="quoc-hieu">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+        <div class="text-center"><u>Độc lập – Tự do – Hạnh phúc</u></div>
+        <h1>HỢP ĐỒNG THUÊ PHÒNG TRỌ</h1>
+        <div class="text-center mb-3">Số: <b>@Model.SoHopDong</b></div>
+
+        <p>Hôm nay, ngày @Model.NgayLap.Day tháng @Model.NgayLap.Month năm @Model.NgayLap.Year, tại @nt["TenNhaTro"], chúng tôi gồm:</p>
+
+        <div class="dieu">BÊN CHO THUÊ (Bên A):</div>
+        <div>Đại diện: @nt["ChuTaiKhoan"] – Chủ nhà trọ @nt["TenNhaTro"]</div>
+        <div>Địa chỉ: @nt["DiaChi"] · Điện thoại: @nt["DienThoai"]</div>
+
+        <div class="dieu">BÊN THUÊ (Bên B):</div>
+        <div>Ông/Bà: <b>@daiDien.HoTen</b> · Ngày sinh: @DinhDang.Ngay(daiDien.NgaySinh) · Giới tính: @daiDien.GioiTinh</div>
+        <div>Số CCCD: @daiDien.CCCD · Điện thoại: @daiDien.SoDienThoai</div>
+        <div>Quê quán: @daiDien.QueQuan · Nghề nghiệp: @daiDien.NgheNghiep</div>
+
+        <div class="dieu">Điều 1. Đối tượng hợp đồng</div>
+        <div>Bên A đồng ý cho Bên B thuê phòng <b>@Model.Phong.TenPhong</b> (tầng @Model.Phong.Tang, loại "@Model.Phong.LoaiPhong.TenLoaiPhong",
+            diện tích @DinhDang.So(Model.Phong.LoaiPhong.DienTich) m², tối đa @Model.Phong.LoaiPhong.SoNguoiToiDa người). Tiện nghi: @Model.Phong.LoaiPhong.MoTa.</div>
+
+        <div class="dieu">Điều 2. Thời hạn thuê</div>
+        <div>Từ ngày <b>@DinhDang.Ngay(Model.NgayBatDau)</b> đến ngày <b>@DinhDang.Ngay(Model.NgayKetThuc)</b>.</div>
+
+        <div class="dieu">Điều 3. Giá thuê, tiền cọc và thanh toán</div>
+        <div>- Giá thuê: <b>@DinhDang.Tien(Model.GiaThue)</b>/tháng (@DocSo.ThanhChu(Model.GiaThue)).</div>
+        <div>- Tiền đặt cọc: <b>@DinhDang.Tien(Model.TienCoc)</b> (@DocSo.ThanhChu(Model.TienCoc)), hoàn trả khi kết thúc hợp đồng sau khi trừ các khoản còn nợ.</div>
+        <div>- Điện, nước tính theo chỉ số hằng tháng. Chỉ số ban đầu: điện <b>@Model.ChiSoDienBanDau</b> kWh, nước <b>@Model.ChiSoNuocBanDau</b> m³.</div>
+        <div>- Hóa đơn được lập hằng tháng; hạn thanh toán ngày 10 của tháng kế tiếp. Chuyển khoản: @nt["NganHang"], STK @nt["SoTaiKhoan"] – @nt["ChuTaiKhoan"].</div>
+        @if (dichVu.Count > 0)
+        {
+            <div class="mt-1">- Dịch vụ đăng ký:</div>
+            <table class="tbl w-100 my-1">
+                <tr><th>Dịch vụ</th><th>Đơn vị</th><th class="text-center">Số lượng</th><th class="text-end">Đơn giá hiện hành</th></tr>
+                @foreach (var x in dichVu)
+                {
+                    <tr><td>@x.DichVu.TenDichVu</td><td>@x.DichVu.DonViTinh</td><td class="text-center">@x.SoLuong</td><td class="text-end">@DinhDang.Tien(x.DichVu.DonGia)</td></tr>
+                }
+            </table>
+        }
+
+        <div class="dieu">Điều 4. Người ở trong phòng</div>
+        <table class="tbl w-100 my-1">
+            <tr><th>STT</th><th>Họ tên</th><th>CCCD</th><th>Vai trò</th><th>Ngày vào</th></tr>
+            @for (int i = 0; i < nguoiO.Count; i++)
+            {
+                var x = nguoiO[i];
+                <tr><td class="text-center">@(i + 1)</td><td>@x.KhachThue.HoTen</td><td>@x.KhachThue.CCCD</td><td>@(x.LaNguoiDaiDien ? "Đại diện" : "Ở cùng")</td><td>@DinhDang.Ngay(x.NgayVao)</td></tr>
+            }
+        </table>
+
+        <div class="dieu">Điều 5. Trách nhiệm các bên</div>
+        <div>- Bên A bảo đảm quyền sử dụng phòng, sửa chữa hư hỏng không do lỗi của Bên B.</div>
+        <div>- Bên B thanh toán đúng hạn, giữ gìn tài sản, tuân thủ nội quy nhà trọ và quy định về tạm trú.</div>
+        <div>- Bên nào muốn chấm dứt hợp đồng trước hạn phải báo trước ít nhất 30 ngày.</div>
+        @if (!string.IsNullOrWhiteSpace(Model.GhiChu))
+        {
+            <div class="dieu">Ghi chú</div>
+            <div>@Model.GhiChu</div>
+        }
+
+        <div class="row text-center mt-5">
+            <div class="col-6"><b>BÊN CHO THUÊ</b><br /><i>(Ký, ghi rõ họ tên)</i><div style="height:90px"></div>@nt["ChuTaiKhoan"]</div>
+            <div class="col-6"><b>BÊN THUÊ</b><br /><i>(Ký, ghi rõ họ tên)</i><div style="height:90px"></div>@daiDien.HoTen</div>
+        </div>
+    </div>
+</body>
+</html>

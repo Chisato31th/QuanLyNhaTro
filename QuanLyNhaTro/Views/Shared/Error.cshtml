@@ -1,0 +1,32 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "Đã xảy ra lỗi";
+    if (User.Identity?.IsAuthenticated != true) { Layout = "_LayoutTrong"; }
+}
+<div class="text-center py-5">
+    <i class="bi bi-emoji-frown text-danger" style="font-size:4rem"></i>
+    <h3 class="mt-3">Rất tiếc, đã xảy ra lỗi</h3>
+    @if (Model.LoiKetNoiCsdl)
+    {
+        <div class="alert alert-warning text-start mx-auto" style="max-width:720px">
+            <i class="bi bi-database-x me-1"></i>@LoiCsdl.ThongBao
+        </div>
+    }
+    else
+    {
+        <p class="text-muted">Hệ thống gặp sự cố khi xử lý yêu cầu của bạn. Vui lòng thử lại sau hoặc quay về trang chủ.</p>
+    }
+    @if (Model.ShowRequestId)
+    {
+        <p class="small text-muted">Mã yêu cầu: <code>@Model.RequestId</code></p>
+    }
+    <a href="/" class="btn btn-primary"><i class="bi bi-house me-1"></i>Về trang chủ</a>
+    <button type="button" onclick="history.back()" class="btn btn-outline-secondary">Quay lại</button>
+</div>
+@if (!string.IsNullOrEmpty(Model.ChiTiet))
+{
+    <details class="mt-3">
+        <summary class="text-muted">Chi tiết kỹ thuật (chỉ hiện ở môi trường Development)</summary>
+        <pre class="small bg-light p-3 border rounded" style="white-space:pre-wrap">@Model.ChiTiet</pre>
+    </details>
+}

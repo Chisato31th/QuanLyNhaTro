@@ -1,0 +1,94 @@
+@model DichVuFormVM
+@{
+    var laThem = Model.MaDichVu == 0;
+    ViewData["Title"] = laThem ? "Thêm dịch vụ" : $"Sửa dịch vụ {Model.TenDichVu}";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-sliders me-2"></i>@ViewData["Title"]</div>
+            <div class="card-body">
+                @if (Model.LaBatBuoc)
+                {
+                    <div class="alert alert-info py-2"><i class="bi bi-lock me-1"></i>Đây là dịch vụ bắt buộc: không được đổi mã, cách tính và không thể ngưng áp dụng. Chỉ được sửa đơn giá, tên, đơn vị tính, mô tả.</div>
+                }
+                <form asp-action="@(laThem ? "Them" : "Sua")" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                    <input type="hidden" asp-for="MaDichVu" />
+                    <div class="row">
+                        <div class="col-sm-4 mb-3">
+                            <label asp-for="MaCode" class="form-label"></label>
+                            <input asp-for="MaCode" class="form-control text-uppercase" readonly="@Model.LaBatBuoc" placeholder="VD: THANGMAY" />
+                            <span asp-validation-for="MaCode" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-8 mb-3">
+                            <label asp-for="TenDichVu" class="form-label"></label>
+                            <input asp-for="TenDichVu" class="form-control" />
+                            <span asp-validation-for="TenDichVu" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-4 mb-3">
+                            <label asp-for="CachTinh" class="form-label"></label>
+                            @if (Model.LaBatBuoc)
+                            {
+                                <input type="hidden" asp-for="CachTinh" />
+                                <input class="form-control" value="@CachTinhDichVu.Nhan(Model.CachTinh)" readonly />
+                            }
+                            else
+                            {
+                                <select asp-for="CachTinh" class="form-select">
+                                    <option value="@CachTinhDichVu.TheoPhong">Theo phòng (cố định 1/phòng)</option>
+                                    <option value="@CachTinhDichVu.TheoNguoi">Theo người (= số người ở)</option>
+                                    <option value="@CachTinhDichVu.TheoSoLuong">Theo số lượng (nhập tay)</option>
+                                </select>
+                            }
+                            <span asp-validation-for="CachTinh" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4 mb-3">
+                            <label asp-for="DonViTinh" class="form-label"></label>
+                            <input asp-for="DonViTinh" class="form-control" placeholder="VD: phòng/tháng" />
+                            <span asp-validation-for="DonViTinh" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4 mb-3">
+                            <label asp-for="DonGia" class="form-label"></label>
+                            <input asp-for="DonGia" type="number" step="500" min="0" class="form-control" id="donGia" />
+                            @if (!laThem)
+                            {
+                                <div class="form-text">Giá hiện tại: <b>@DinhDang.Tien(Model.DonGiaCu)</b></div>
+                            }
+                            <span asp-validation-for="DonGia" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    @if (!laThem)
+                    {
+                        <div class="mb-3" id="khungLyDo">
+                            <label asp-for="GhiChuThayDoiGia" class="form-label"></label>
+                            <input asp-for="GhiChuThayDoiGia" class="form-control" placeholder="VD: Điều chỉnh theo giá điện mới" />
+                            <div class="form-text">Khi đổi đơn giá, hệ thống ghi lịch sử (giá cũ, giá mới, ngày áp dụng = hôm nay, người cập nhật = @User.HoTen()).</div>
+                        </div>
+                    }
+                    <div class="mb-3">
+                        <label asp-for="MoTa" class="form-label"></label>
+                        <textarea asp-for="MoTa" rows="2" class="form-control"></textarea>
+                        <span asp-validation-for="MoTa" class="text-danger small"></span>
+                    </div>
+                    @if (!Model.LaBatBuoc)
+                    {
+                        <div class="form-check mb-3">
+                            <input asp-for="DangApDung" class="form-check-input" />
+                            <label asp-for="DangApDung" class="form-check-label"></label>
+                        </div>
+                    }
+                    else
+                    {
+                        <input type="hidden" asp-for="DangApDung" value="true" />
+                    }
+                    <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Lưu</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

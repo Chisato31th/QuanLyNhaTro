@@ -1,0 +1,66 @@
+@model HopDongDichVuVM
+@{
+    ViewData["Title"] = $"Dịch vụ – {Model.SoHopDong}";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-sliders me-2"></i>Sửa dịch vụ đăng ký – @Model.SoHopDong (phòng @Model.TenPhong, @Model.SoNguoiO người ở)</div>
+            <form asp-action="DichVu" method="post">
+                <input type="hidden" asp-for="MaHopDong" />
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0" id="bangDichVu">
+                        <thead class="table-light"><tr><th>Đăng ký</th><th>Dịch vụ</th><th>Cách tính</th><th class="tien">Đơn giá</th><th style="width:110px">Số lượng</th><th class="tien">Thành tiền</th></tr></thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.DichVus.Count; i++)
+                            {
+                                var d = Model.DichVus[i];
+                                <tr data-cachtinh="@d.CachTinh" data-dongia="@d.DonGia.ToString("0")">
+                                    <td>
+                                        <input type="hidden" asp-for="DichVus[i].MaDichVu" />
+                                        <input asp-for="DichVus[i].Chon" class="form-check-input chk-dv" />
+                                    </td>
+                                    <td>@d.TenDichVu <small class="text-muted">(@d.DonViTinh)</small>
+                                        @if (!d.DangApDung) { <span class="badge text-bg-secondary">Đã ngưng áp dụng</span> }
+                                    </td>
+                                    <td><span class="badge text-bg-@CachTinhDichVu.Mau(d.CachTinh)">@CachTinhDichVu.Nhan(d.CachTinh)</span></td>
+                                    <td class="tien">@DinhDang.Tien(d.DonGia)</td>
+                                    <td><input asp-for="DichVus[i].SoLuong" type="number" min="1" class="form-control form-control-sm sl-dv" readonly="@(d.CachTinh != CachTinhDichVu.TheoSoLuong)" /></td>
+                                    <td class="tien thanh-tien"></td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot><tr class="table-light"><td colspan="5" class="text-end">Tạm tính/tháng:</td><td class="tien fw-bold" id="tongDv"></td></tr></tfoot>
+                    </table>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-3">Theo phòng = 1; Theo người = số người đang ở (@Model.SoNguoiO); Theo số lượng = nhập tay. Thay đổi áp dụng cho hóa đơn lập sau.</p>
+                    <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Lưu</button>
+                    <a asp-action="ChiTiet" asp-route-id="@Model.MaHopDong" class="btn btn-outline-secondary">Quay lại</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        (function () {
+            const soNguoi = @Model.SoNguoiO;
+            function capNhat() {
+                let tong = 0;
+                document.querySelectorAll('#bangDichVu tbody tr').forEach(tr => {
+                    const sl = tr.querySelector('.sl-dv');
+                    if (tr.dataset.cachtinh === 'TheoPhong') sl.value = 1;
+                    if (tr.dataset.cachtinh === 'TheoNguoi') sl.value = Math.max(1, soNguoi);
+                    const tt = tr.querySelector('.chk-dv').checked ? (parseInt(sl.value) || 0) * parseFloat(tr.dataset.dongia) : 0;
+                    tr.querySelector('.thanh-tien').textContent = dinhDangTien(tt);
+                    tong += tt;
+                });
+                document.getElementById('tongDv').textContent = dinhDangTien(tong);
+            }
+            document.getElementById('bangDichVu').addEventListener('input', capNhat);
+            document.getElementById('bangDichVu').addEventListener('change', capNhat);
+            capNhat();
+        })();
+    </script>
+}

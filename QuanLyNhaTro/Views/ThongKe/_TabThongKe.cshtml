@@ -1,0 +1,5 @@
+@model string
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(Model == "Phong" ? "active" : "")" asp-controller="ThongKe" asp-action="Index"><i class="bi bi-door-open me-1"></i>Phòng trống &amp; lấp đầy</a></li>
+    <li class="nav-item"><a class="nav-link @(Model == "DoanhThu" ? "active" : "")" asp-controller="ThongKe" asp-action="DoanhThu"><i class="bi bi-graph-up-arrow me-1"></i>Doanh thu</a></li>
+</ul>

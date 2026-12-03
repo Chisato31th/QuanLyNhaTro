@@ -1,0 +1,158 @@
+@model TraCuuVM
+@{
+    ViewData["Title"] = "Tra cứu lịch sử thuê";
+    var laKhach = Model.Tab == "khach";
+    var tuNgay = Model.TuNgay?.ToString("yyyy-MM-dd");
+    var denNgay = Model.DenNgay?.ToString("yyyy-MM-dd");
+}
+<h4 class="mb-3"><i class="bi bi-search me-2"></i>Tra cứu lịch sử thuê</h4>
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(laKhach ? "active" : "")" asp-action="Index" asp-route-tab="khach"><i class="bi bi-person me-1"></i>Theo khách</a></li>
+    <li class="nav-item"><a class="nav-link @(!laKhach ? "active" : "")" asp-action="Index" asp-route-tab="phong"><i class="bi bi-door-open me-1"></i>Theo phòng</a></li>
+</ul>
+
+<form method="get" class="card card-body mb-3">
+    <input type="hidden" name="tab" value="@Model.Tab" />
+    <div class="row g-2 align-items-end">
+        @if (laKhach)
+        {
+            <div class="col-md-5">
+                <label class="form-label small mb-1">Tên, CCCD hoặc số điện thoại</label>
+                <input name="tuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="VD: Phan Văn Phúc" required autofocus />
+            </div>
+        }
+        else
+        {
+            <div class="col-md-5">
+                <label class="form-label small mb-1">Phòng</label>
+                <select name="maPhong" class="form-select" required>
+                    <option value="">-- Chọn phòng --</option>
+                    @foreach (var p in Model.Phongs) { <option value="@p.MaPhong" selected="@(p.MaPhong == Model.MaPhong)">@p.TenPhong</option> }
+                </select>
+            </div>
+        }
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Từ ngày</label>
+            <input type="date" name="tuNgay" value="@tuNgay" class="form-control" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Đến ngày</label>
+            <input type="date" name="denNgay" value="@denNgay" class="form-control" />
+        </div>
+        <div class="col-md-3 d-flex gap-1">
+            <button class="btn btn-primary"><i class="bi bi-search"></i> Tra cứu</button>
+            <a asp-action="Index" asp-route-tab="@Model.Tab" class="btn btn-outline-secondary"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+    <div class="form-text">Khoảng thời gian (không bắt buộc): chỉ hiện các lần thuê có thời gian ở giao với khoảng này.</div>
+</form>
+
+@if (laKhach && Model.DaTim)
+{
+    if (Model.KetQuaKhach.Count == 0)
+    {
+        <div class="alert alert-light border text-center">Không tìm thấy khách nào khớp "@Model.TuKhoa".</div>
+    }
+    foreach (var k in Model.KetQuaKhach)
+    {
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>
+                    <a asp-controller="KhachThue" asp-action="ChiTiet" asp-route-id="@k.Khach.MaKhachThue" class="fs-5">@k.Khach.HoTen</a>
+                    <small class="text-muted ms-2">CCCD @k.Khach.CCCD · SĐT @k.Khach.SoDienThoai</small>
+                </span>
+                @if (k.DangThuePhong != null)
+                {
+                    <span class="badge text-bg-primary fs-6">Đang thuê @k.DangThuePhong</span>
+                }
+                else
+                {
+                    <span class="badge text-bg-secondary fs-6">Hiện không thuê phòng nào</span>
+                }
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>#</th><th>Phòng</th><th>Số hợp đồng</th><th>Vai trò</th><th>Ngày vào</th><th>Ngày ra</th><th>Trạng thái HĐ</th></tr></thead>
+                    <tbody>
+                        @if (k.LanThue.Count == 0)
+                        {
+                            <tr><td colspan="7" class="text-center text-muted py-2">Không có lần thuê nào @(Model.TuNgay.HasValue || Model.DenNgay.HasValue ? "trong khoảng thời gian đã chọn" : "").</td></tr>
+                        }
+                        @for (int i = 0; i < k.LanThue.Count; i++)
+                        {
+                            var x = k.LanThue[i];
+                            <tr>
+                                <td>@(i + 1)</td>
+                                <td class="fw-semibold"><a asp-controller="Phong" asp-action="ChiTiet" asp-route-id="@x.HopDong.MaPhong">@x.HopDong.Phong.TenPhong</a></td>
+                                <td><a asp-controller="HopDong" asp-action="ChiTiet" asp-route-id="@x.MaHopDong">@x.HopDong.SoHopDong</a></td>
+                                <td>@if (x.LaNguoiDaiDien) { <span class="badge text-bg-primary">Đại diện</span> } else { <span class="badge text-bg-light border text-dark">Ở cùng</span> }</td>
+                                <td>@DinhDang.Ngay(x.NgayVao)</td>
+                                <td>@(x.NgayRa.HasValue ? DinhDang.Ngay(x.NgayRa) : "Đang ở")</td>
+                                <td><span class="badge text-bg-@TrangThaiHopDong.Mau(x.HopDong.TrangThai)">@TrangThaiHopDong.Nhan(x.HopDong.TrangThai)</span>
+                                    @if (x.HopDong.NgayTraPhong.HasValue) { <small class="text-muted">trả phòng @DinhDang.Ngay(x.HopDong.NgayTraPhong)</small> }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer d-flex flex-wrap gap-4 small">
+                <span>Số lần thuê: <b>@k.LanThue.Count</b></span>
+                <span>Tổng tiền đã trả: <b class="text-success">@DinhDang.Tien(k.TongDaTra)</b></span>
+                <span>Nợ còn lại: <b class="@(k.ConNo > 0 ? "text-danger" : "")">@DinhDang.Tien(k.ConNo)</b></span>
+                <span class="text-muted">(tiền tính theo các hợp đồng khách là người đại diện)</span>
+            </div>
+        </div>
+    }
+}
+
+@if (!laKhach && Model.DaTim)
+{
+    var kq = Model.KetQuaPhong;
+    if (kq == null)
+    {
+        <div class="alert alert-light border text-center">Không tìm thấy phòng.</div>
+    }
+    else
+    {
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between flex-wrap gap-2">
+                <span class="fs-5">Phòng <a asp-controller="Phong" asp-action="ChiTiet" asp-route-id="@kq.Phong.MaPhong">@kq.Phong.TenPhong</a>
+                    <small class="text-muted">@kq.Phong.LoaiPhong.TenLoaiPhong</small>
+                    <span class="badge text-bg-@TrangThaiPhong.Mau(kq.Phong.TrangThai)">@TrangThaiPhong.Nhan(kq.Phong.TrangThai)</span></span>
+                <span>Doanh thu đã thu: <b class="text-success">@DinhDang.Tien(kq.TongDoanhThu)</b> · @kq.HopDongs.Count hợp đồng</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light"><tr><th>Số HĐ</th><th>Người ở</th><th>Thời gian thuê</th><th class="tien">Giá thuê</th><th>Trạng thái</th><th class="tien">Doanh thu đã thu</th></tr></thead>
+                    <tbody>
+                        @if (kq.HopDongs.Count == 0)
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-3">Phòng chưa có hợp đồng nào @(Model.TuNgay.HasValue || Model.DenNgay.HasValue ? "trong khoảng thời gian đã chọn" : "(chưa từng cho thuê)").</td></tr>
+                        }
+                        @foreach (var h in kq.HopDongs)
+                        {
+                            <tr>
+                                <td class="fw-semibold"><a asp-controller="HopDong" asp-action="ChiTiet" asp-route-id="@h.MaHopDong">@h.SoHopDong</a></td>
+                                <td>
+                                    @foreach (var x in h.HopDong_KhachThues.OrderByDescending(x => x.LaNguoiDaiDien))
+                                    {
+                                        <div>
+                                            <a asp-controller="KhachThue" asp-action="ChiTiet" asp-route-id="@x.MaKhachThue">@x.KhachThue.HoTen</a>
+                                            @if (x.LaNguoiDaiDien) { <span class="badge text-bg-primary">Đại diện</span> }
+                                            <small class="text-muted">(@DinhDang.Ngay(x.NgayVao) – @(x.NgayRa.HasValue ? DinhDang.Ngay(x.NgayRa) : "nay"))</small>
+                                        </div>
+                                    }
+                                </td>
+                                <td>@DinhDang.Ngay(h.NgayBatDau) – @(h.NgayTraPhong.HasValue ? DinhDang.Ngay(h.NgayTraPhong) : (h.TrangThai == TrangThaiHopDong.HieuLuc ? "nay (hết hạn " + DinhDang.Ngay(h.NgayKetThuc) + ")" : DinhDang.Ngay(h.NgayKetThuc)))</td>
+                                <td class="tien">@DinhDang.Tien(h.GiaThue)</td>
+                                <td><span class="badge text-bg-@TrangThaiHopDong.Mau(h.TrangThai)">@TrangThaiHopDong.Nhan(h.TrangThai)</span></td>
+                                <td class="tien fw-semibold">@DinhDang.Tien(kq.DoanhThuTheoHopDong.GetValueOrDefault(h.MaHopDong))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}

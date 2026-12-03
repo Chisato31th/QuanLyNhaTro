@@ -1,0 +1,6 @@
+@model string
+@* Thanh tab chung cho nhóm "Công nợ & Thanh toán" *@
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(Model == "CongNo" ? "active" : "")" asp-controller="CongNo" asp-action="Index"><i class="bi bi-exclamation-diamond me-1"></i>Công nợ</a></li>
+    <li class="nav-item"><a class="nav-link @(Model == "ThanhToan" ? "active" : "")" asp-controller="ThanhToan" asp-action="Index"><i class="bi bi-clock-history me-1"></i>Lịch sử thanh toán</a></li>
+</ul>

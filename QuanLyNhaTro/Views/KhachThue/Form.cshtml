@@ -1,0 +1,86 @@
+@model KhachThueFormVM
+@{
+    var laThem = Model.MaKhachThue == 0;
+    ViewData["Title"] = laThem ? "Thêm khách thuê" : $"Sửa khách thuê {Model.HoTen}";
+    var ngaySinhMax = DateTime.Today.AddYears(-16).ToString("yyyy-MM-dd");
+}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-person-vcard me-2"></i>@ViewData["Title"]</div>
+            <div class="card-body">
+                <form asp-action="@(laThem ? "Them" : "Sua")" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                    <input type="hidden" asp-for="MaKhachThue" />
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="HoTen" class="form-label"></label>
+                            <input asp-for="HoTen" class="form-control" />
+                            <span asp-validation-for="HoTen" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6 col-md-3 mb-3">
+                            <label asp-for="NgaySinh" class="form-label"></label>
+                            <input asp-for="NgaySinh" type="date" max="@ngaySinhMax" class="form-control" />
+                            <span asp-validation-for="NgaySinh" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6 col-md-3 mb-3">
+                            <label asp-for="GioiTinh" class="form-label"></label>
+                            <select asp-for="GioiTinh" class="form-select">
+                                <option value="">-- Chọn --</option>
+                                @foreach (var g in DanhMucGioiTinh.TatCa)
+                                {
+                                    <option value="@g">@g</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="CCCD" class="form-label"></label>
+                            <input asp-for="CCCD" class="form-control" maxlength="12" inputmode="numeric" placeholder="12 chữ số" />
+                            <span asp-validation-for="CCCD" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="SoDienThoai" class="form-label"></label>
+                            <input asp-for="SoDienThoai" class="form-control" maxlength="10" inputmode="numeric" placeholder="0xxxxxxxxx" />
+                            <span asp-validation-for="SoDienThoai" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="QueQuan" class="form-label"></label>
+                            <input asp-for="QueQuan" class="form-control" />
+                            <span asp-validation-for="QueQuan" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="NgheNghiep" class="form-label"></label>
+                            <input asp-for="NgheNghiep" class="form-control" />
+                            <span asp-validation-for="NgheNghiep" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="GhiChu" class="form-label"></label>
+                        <textarea asp-for="GhiChu" rows="2" class="form-control"></textarea>
+                        <span asp-validation-for="GhiChu" class="text-danger small"></span>
+                    </div>
+                    <p class="small text-muted"><i class="bi bi-info-circle me-1"></i>Khách thuê phải từ 16 tuổi trở lên. CCCD không được trùng với khách khác.</p>
+                    <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Lưu</button>
+                    @if (laThem)
+                    {
+                        <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+                    }
+                    else
+                    {
+                        <a asp-action="ChiTiet" asp-route-id="@Model.MaKhachThue" class="btn btn-outline-secondary">Quay lại</a>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

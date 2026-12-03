@@ -1,0 +1,91 @@
+@model HoaDonChiTietVM
+@{
+    Layout = null;
+    var h = Model.HoaDon;
+    var nt = (Microsoft.Extensions.Configuration.IConfigurationSection)ViewBag.NhaTro;
+    var tongKhoan = h.TienPhong + h.TienDien + h.TienNuoc + h.TienDichVu;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hóa đơn @h.SoHoaDon</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body { background: #e9ecef; font-size: 13px; }
+        .a5 { background: #fff; width: 148mm; min-height: 210mm; margin: 16px auto; padding: 10mm 10mm; box-shadow: 0 0 8px rgba(0,0,0,.15); }
+        .a5 h5 { font-weight: 700; letter-spacing: .5px; }
+        .tbl { width: 100%; border-collapse: collapse; }
+        .tbl th, .tbl td { border: 1px solid #555; padding: 3px 5px; }
+        .tbl th { background: #f1f1f1; }
+        .r { text-align: right; white-space: nowrap; }
+        .huy { position: absolute; top: 40%; left: 15%; font-size: 48px; color: rgba(220,53,69,.25); transform: rotate(-25deg); font-weight: 800; }
+        @@page { size: A5 portrait; margin: 8mm; }
+        @@media print {
+            body { background: #fff; }
+            .a5 { box-shadow: none; margin: 0; width: auto; min-height: auto; padding: 0; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="text-center my-3 no-print">
+        <button onclick="window.print()" class="btn btn-primary">🖨 In hóa đơn (A5)</button>
+        <a href="@Url.Action("ChiTiet", new { id = h.MaHoaDon })" class="btn btn-outline-secondary">Quay lại</a>
+    </div>
+    <div class="a5 position-relative">
+        @if (h.TrangThai == TrangThaiHoaDon.DaHuy) { <div class="huy">ĐÃ HỦY</div> }
+        <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
+            <div>
+                <div class="fw-bold fs-6 text-uppercase">@nt["TenNhaTro"]</div>
+                <div>@nt["DiaChi"]</div>
+                <div>ĐT: @nt["DienThoai"]</div>
+            </div>
+            <div class="text-end">
+                <div>Số: <b>@h.SoHoaDon</b></div>
+                <div>Ngày lập: @DinhDang.Ngay(h.NgayLap)</div>
+            </div>
+        </div>
+        <h5 class="text-center mb-0">HÓA ĐƠN TIỀN PHÒNG</h5>
+        <div class="text-center mb-2">Kỳ: tháng @h.Thang/@h.Nam</div>
+        <div>Phòng: <b>@h.Phong.TenPhong</b> · Hợp đồng: @h.HopDong.SoHopDong</div>
+        <div>Người thuê (đại diện): <b>@h.HopDong.KhachDaiDien.HoTen</b> · ĐT: @h.HopDong.KhachDaiDien.SoDienThoai</div>
+        <div class="mb-2">Hạn thanh toán: <b>@DinhDang.Ngay(h.HanThanhToan)</b></div>
+
+        <table class="tbl mb-2">
+            <tr><th>#</th><th>Nội dung</th><th class="r">SL</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr>
+            @for (int i = 0; i < Model.Dongs.Count; i++)
+            {
+                var d = Model.Dongs[i];
+                <tr><td>@(i + 1)</td><td>@d.NoiDung</td><td class="r">@d.SoLuong</td><td class="r">@DinhDang.So(d.DonGia)</td><td class="r">@DinhDang.So(d.ThanhTien)</td></tr>
+            }
+            <tr><td colspan="4" class="r">Cộng</td><td class="r">@DinhDang.So(tongKhoan)</td></tr>
+            @if (h.GiamTru > 0)
+            {
+                <tr><td colspan="4" class="r">Giảm trừ</td><td class="r">− @DinhDang.So(h.GiamTru)</td></tr>
+            }
+            <tr><td colspan="4" class="r fw-bold">TỔNG TIỀN</td><td class="r fw-bold">@DinhDang.Tien(h.TongTien)</td></tr>
+            @if (h.DaThanhToan > 0)
+            {
+                <tr><td colspan="4" class="r">Đã thanh toán</td><td class="r">@DinhDang.Tien(h.DaThanhToan)</td></tr>
+                <tr><td colspan="4" class="r fw-bold">Còn phải trả</td><td class="r fw-bold">@DinhDang.Tien(Model.ConNo)</td></tr>
+            }
+        </table>
+        <div class="fst-italic mb-2">Bằng chữ: <b>@DocSo.ThanhChu(h.TongTien)</b></div>
+        @if (!string.IsNullOrWhiteSpace(h.GhiChu)) { <div class="mb-2">Ghi chú: @h.GhiChu</div> }
+
+        <div class="border rounded p-2 mb-3">
+            <div class="fw-semibold">Thông tin chuyển khoản</div>
+            <div>Ngân hàng: @nt["NganHang"]</div>
+            <div>Số tài khoản: <b>@nt["SoTaiKhoan"]</b> – Chủ TK: @nt["ChuTaiKhoan"]</div>
+            <div>Nội dung: <b>@h.SoHoaDon</b></div>
+        </div>
+
+        <div class="row text-center mt-3">
+            <div class="col-6"><b>Người nộp tiền</b><br /><i>(Ký, ghi rõ họ tên)</i><div style="height:60px"></div></div>
+            <div class="col-6"><b>Người lập hóa đơn</b><br /><i>(Ký, ghi rõ họ tên)</i><div style="height:60px"></div>@User.HoTen()</div>
+        </div>
+    </div>
+</body>
+</html>

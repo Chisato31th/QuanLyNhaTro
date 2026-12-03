@@ -1,0 +1,158 @@
+﻿@model ThongKeDoanhThuVM
+@{
+    ViewData["Title"] = $"Thống kê doanh thu {Model.Nam}";
+    var tong = Model.Tong;
+}
+<partial name="_TabThongKe" model="@("DoanhThu")" />
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+    <div>
+        <label class="form-label small mb-1">Năm</label>
+        <select name="nam" class="form-select" onchange="this.form.submit()">
+            @foreach (var n in Model.CacNam) { <option value="@n" selected="@(n == Model.Nam)">@n</option> }
+        </select>
+    </div>
+    <a asp-action="XuatExcelDoanhThu" asp-route-nam="@Model.Nam" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</a>
+</form>
+
+<div class="alert alert-info small">
+    <b>Hai khái niệm khác nhau:</b><br />
+    • <b>Phát sinh theo kỳ hóa đơn</b> (lấy từ view <code>vw_DoanhThuThang</code>): tổng tiền các hóa đơn của kỳ tháng đó (không tính hóa đơn đã hủy); "Đã thu" là số tiền đã thu <i>cho các hóa đơn của kỳ đó</i>, dù thu vào ngày nào.<br />
+    • <b>Thực thu theo ngày thanh toán</b> (lấy từ bảng <code>ThanhToan</code>): tổng tiền thực nhận trong tháng theo ngày khách trả, không phân biệt hóa đơn thuộc kỳ nào.
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Phải thu (phát sinh @Model.Nam)</div><div class="stat-value">@DinhDang.Tien(tong.PhaiThu)</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Đã thu (theo kỳ)</div><div class="stat-value text-success">@DinhDang.Tien(tong.DaThu)</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Còn nợ</div><div class="stat-value text-danger">@DinhDang.Tien(tong.ConNo)</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Thực thu theo ngày TT</div><div class="stat-value text-primary">@DinhDang.Tien(tong.ThucThu)</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">Phải thu và đã thu theo tháng (phát sinh theo kỳ) + thực thu theo ngày thanh toán</div>
+            <div class="card-body"><canvas id="bieuDoCot" height="300"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">Cơ cấu doanh thu @Model.Nam</div>
+            <div class="card-body"><canvas id="bieuDoTron" height="300"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Bảng 12 tháng năm @Model.Nam</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th rowspan="2">Tháng</th><th rowspan="2" class="text-center">Số HĐ</th>
+                    <th colspan="7" class="text-center border-start">Phát sinh theo kỳ hóa đơn (vw_DoanhThuThang)</th>
+                    <th rowspan="2" class="tien border-start">Thực thu theo<br />ngày thanh toán</th>
+                </tr>
+                <tr>
+                    <th class="tien border-start">Tiền phòng</th><th class="tien">Điện</th><th class="tien">Nước</th><th class="tien">Dịch vụ</th>
+                    <th class="tien">Phải thu</th><th class="tien">Đã thu</th><th class="tien">Còn nợ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model.Thangs)
+                {
+                    <tr class="@(t.SoHoaDon == 0 && t.ThucThu == 0 ? "text-muted" : "")">
+                        <td>@t.Thang.ToString("00")/@Model.Nam</td>
+                        <td class="text-center">@t.SoHoaDon</td>
+                        <td class="tien border-start">@DinhDang.So(t.TienPhong)</td>
+                        <td class="tien">@DinhDang.So(t.TienDien)</td>
+                        <td class="tien">@DinhDang.So(t.TienNuoc)</td>
+                        <td class="tien">@DinhDang.So(t.TienDichVu)</td>
+                        <td class="tien fw-semibold">@DinhDang.So(t.PhaiThu)</td>
+                        <td class="tien text-success">@DinhDang.So(t.DaThu)</td>
+                        <td class="tien @(t.ConNo > 0 ? "text-danger" : "")">@DinhDang.So(t.ConNo)</td>
+                        <td class="tien border-start text-primary">@DinhDang.So(t.ThucThu)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot class="table-light fw-bold">
+                <tr>
+                    <td>Cả năm</td><td class="text-center">@tong.SoHoaDon</td>
+                    <td class="tien border-start">@DinhDang.So(tong.TienPhong)</td><td class="tien">@DinhDang.So(tong.TienDien)</td>
+                    <td class="tien">@DinhDang.So(tong.TienNuoc)</td><td class="tien">@DinhDang.So(tong.TienDichVu)</td>
+                    <td class="tien">@DinhDang.So(tong.PhaiThu)</td><td class="tien">@DinhDang.So(tong.DaThu)</td>
+                    <td class="tien">@DinhDang.So(tong.ConNo)</td><td class="tien border-start">@DinhDang.So(tong.ThucThu)</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    <div class="card-footer small text-muted">Đơn vị: đồng. Phải thu = tổng các khoản − giảm trừ (tổng giảm trừ năm: @DinhDang.Tien(tong.GiamTru)).</div>
+</div>
+
+<div class="card">
+    <div class="card-header">Doanh thu theo phòng năm @Model.Nam (theo kỳ hóa đơn)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Phòng</th><th class="text-center">Số HĐ</th><th class="tien">Tiền phòng</th><th class="tien">Điện + nước</th><th class="tien">Dịch vụ</th><th class="tien">Phải thu</th><th class="tien">Đã thu</th><th class="tien">Còn nợ</th></tr></thead>
+            <tbody>
+                @if (Model.TheoPhong.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-3">Chưa có hóa đơn trong năm.</td></tr>
+                }
+                @foreach (var p in Model.TheoPhong)
+                {
+                    <tr>
+                        <td class="fw-semibold"><a asp-controller="TraCuu" asp-action="Index" asp-route-tab="phong" asp-route-maPhong="@p.MaPhong">@p.TenPhong</a></td>
+                        <td class="text-center">@p.SoHoaDon</td>
+                        <td class="tien">@DinhDang.So(p.TienPhong)</td>
+                        <td class="tien">@DinhDang.So(p.DienNuoc)</td>
+                        <td class="tien">@DinhDang.So(p.TienDichVu)</td>
+                        <td class="tien fw-semibold">@DinhDang.So(p.PhaiThu)</td>
+                        <td class="tien text-success">@DinhDang.So(p.DaThu)</td>
+                        <td class="tien @(p.ConNo > 0 ? "text-danger" : "")">@DinhDang.So(p.ConNo)</td>
+                    </tr>
+                }
+            </tbody>
+            @if (Model.TheoPhong.Count > 0)
+            {
+                <tfoot class="table-light fw-bold">
+                    <tr><td>Tổng</td><td class="text-center">@Model.TheoPhong.Sum(x => x.SoHoaDon)</td><td class="tien">@DinhDang.So(Model.TheoPhong.Sum(x => x.TienPhong))</td>
+                        <td class="tien">@DinhDang.So(Model.TheoPhong.Sum(x => x.DienNuoc))</td><td class="tien">@DinhDang.So(Model.TheoPhong.Sum(x => x.TienDichVu))</td>
+                        <td class="tien">@DinhDang.So(Model.TheoPhong.Sum(x => x.PhaiThu))</td><td class="tien">@DinhDang.So(Model.TheoPhong.Sum(x => x.DaThu))</td>
+                        <td class="tien">@DinhDang.So(Model.TheoPhong.Sum(x => x.ConNo))</td></tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chart.js/dist/chart.umd.min.js"></script>
+    <script>
+        const trieu = v => (v / 1e6).toLocaleString('vi-VN') + ' tr';
+        new Chart(document.getElementById('bieuDoCot'), {
+            type: 'bar',
+            data: {
+                labels: @Json.Serialize(Model.Thangs.Select(t => "T" + t.Thang)),
+                datasets: [
+                    { label: 'Phải thu (theo kỳ)', data: @Json.Serialize(Model.Thangs.Select(t => t.PhaiThu)), backgroundColor: 'rgba(13,110,253,.7)' },
+                    { label: 'Đã thu (theo kỳ)', data: @Json.Serialize(Model.Thangs.Select(t => t.DaThu)), backgroundColor: 'rgba(25,135,84,.7)' },
+                    { label: 'Thực thu theo ngày TT', data: @Json.Serialize(Model.Thangs.Select(t => t.ThucThu)), type: 'line', borderColor: '#fd7e14', backgroundColor: '#fd7e14', tension: .3 }
+                ]
+            },
+            options: { maintainAspectRatio: false,
+                       plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + dinhDangTien(c.parsed.y) } } },
+                       scales: { y: { beginAtZero: true, ticks: { callback: trieu } } } }
+        });
+        new Chart(document.getElementById('bieuDoTron'), {
+            type: 'doughnut',
+            data: { labels: ['Tiền phòng', 'Điện', 'Nước', 'Dịch vụ'],
+                    datasets: [{ data: [@tong.TienPhong.ToString("0"), @tong.TienDien.ToString("0"), @tong.TienNuoc.ToString("0"), @tong.TienDichVu.ToString("0")],
+                                 backgroundColor: ['#0d6efd', '#ffc107', '#0dcaf0', '#198754'] }] },
+            options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' },
+                       tooltip: { callbacks: { label: c => {
+                           const s = c.dataset.data.reduce((a, b) => a + b, 0);
+                           return c.label + ': ' + dinhDangTien(c.parsed) + ' (' + (s ? (c.parsed * 100 / s).toFixed(1) : 0) + '%)'; } } } } }
+        });
+    </script>
+}

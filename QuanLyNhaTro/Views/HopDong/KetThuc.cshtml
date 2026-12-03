@@ -1,0 +1,87 @@
+@model KetThucVM
+@{
+    ViewData["Title"] = $"Kết thúc {Model.SoHopDong}";
+    var homNay = DateTime.Today.ToString("yyyy-MM-dd");
+}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-box-arrow-right me-2"></i>Kết thúc hợp đồng / trả phòng – @Model.SoHopDong (phòng @Model.TenPhong, đại diện @Model.NguoiDaiDien)</div>
+            <div class="card-body">
+                <p class="mb-3">Thời hạn hợp đồng: <b>@DinhDang.Ngay(Model.NgayBatDau) – @DinhDang.Ngay(Model.NgayKetThuc)</b></p>
+
+                <!-- Chọn ngày trả phòng để kiểm tra kỳ cuối -->
+                <form method="get" asp-action="KetThuc" class="row g-2 align-items-end mb-3">
+                    <input type="hidden" name="id" value="@Model.MaHopDong" />
+                    <div class="col-sm-5">
+                        <label class="form-label">Ngày trả phòng</label>
+                        <input type="date" name="ngayTraPhong" value="@Model.NgayTraPhong?.ToString("yyyy-MM-dd")" max="@homNay" class="form-control" />
+                    </div>
+                    <div class="col-sm-4"><button class="btn btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Kiểm tra kỳ cuối</button></div>
+                </form>
+
+                @if (Model.CanhBaos.Count > 0)
+                {
+                    <div class="alert alert-warning">
+                        <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle me-1"></i>Cần hoàn tất trước khi trả phòng:</div>
+                        <ul class="mb-0">
+                            @foreach (var c in Model.CanhBaos)
+                            {
+                                <li>@c.NoiDung @if (c.Link != null) { <a href="@c.Link" class="alert-link ms-1">@c.NhanLink &rarr;</a> }</li>
+                            }
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-success py-2"><i class="bi bi-check-circle me-1"></i>Kỳ cuối đã có chỉ số và hóa đơn.</div>
+                }
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-4"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Công nợ còn lại</div><div class="stat-value text-danger">@DinhDang.Tien(Model.CongNo)</div></div></div></div>
+                    <div class="col-sm-4"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Tiền cọc</div><div class="stat-value">@DinhDang.Tien(Model.TienCoc)</div></div></div></div>
+                    <div class="col-sm-4"><div class="card stat-card"><div class="card-body">
+                        <div class="small text-muted">@(Model.HoanCocDuKien >= 0 ? "Tiền hoàn cọc dự kiến" : "Khách cần trả thêm")</div>
+                        <div class="stat-value @(Model.HoanCocDuKien >= 0 ? "text-success" : "text-danger")">@DinhDang.Tien(Math.Abs(Model.HoanCocDuKien))</div>
+                        <div class="small text-muted">= cọc − nợ</div>
+                    </div></div></div>
+                </div>
+
+                @if (Model.HoaDonNo.Count > 0)
+                {
+                    <table class="table table-sm mb-3">
+                        <thead class="table-light"><tr><th>Hóa đơn còn nợ</th><th>Kỳ</th><th class="tien">Tổng</th><th class="tien">Đã thu</th><th class="tien">Còn nợ</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var h in Model.HoaDonNo)
+                            {
+                                <tr>
+                                    <td><a asp-controller="HoaDon" asp-action="ChiTiet" asp-route-id="@h.MaHoaDon">@h.SoHoaDon</a></td>
+                                    <td>@DinhDang.Ky(h.Thang, h.Nam)</td>
+                                    <td class="tien">@DinhDang.Tien(h.TongTien)</td>
+                                    <td class="tien">@DinhDang.Tien(h.DaThanhToan)</td>
+                                    <td class="tien text-danger">@DinhDang.Tien(h.TongTien - h.DaThanhToan)</td>
+                                    <td class="text-end"><a asp-controller="ThanhToan" asp-action="ThuTien" asp-route-maHoaDon="@h.MaHoaDon" class="btn btn-sm btn-outline-success">Thu tiền</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+
+                <form asp-action="KetThuc" method="post"
+                      data-confirm="Xác nhận kết thúc hợp đồng @Model.SoHopDong? Phòng @Model.TenPhong sẽ chuyển về Trống, những người còn ở được ghi ngày ra." data-confirm-button="Kết thúc hợp đồng">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                    <input type="hidden" asp-for="MaHopDong" />
+                    <input type="hidden" asp-for="NgayTraPhong" value="@Model.NgayTraPhong?.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="NgayTraPhong" class="text-danger small d-block"></span>
+                    <div class="mb-3">
+                        <label asp-for="GhiChu" class="form-label"></label>
+                        <input asp-for="GhiChu" class="form-control" placeholder="VD: Đã kiểm tra phòng, bàn giao chìa khóa" />
+                    </div>
+                    <p class="small text-muted">Hệ thống sẽ ghi kết quả "cọc − nợ" vào phần ghi chú của hợp đồng.</p>
+                    <button class="btn btn-warning"><i class="bi bi-box-arrow-right me-1"></i>Kết thúc hợp đồng ngày @DinhDang.Ngay(Model.NgayTraPhong)</button>
+                    <a asp-action="ChiTiet" asp-route-id="@Model.MaHopDong" class="btn btn-outline-secondary">Quay lại</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,94 @@
+@model PhongFormVM
+@{
+    var laThem = Model.MaPhong == 0;
+    ViewData["Title"] = laThem ? "Thêm phòng" : $"Sửa phòng {Model.TenPhong}";
+    var loaiPhongs = (List<LoaiPhong>)ViewBag.LoaiPhongs;
+    var dangThue = Model.TrangThaiHienTai == TrangThaiPhong.DangThue;
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-door-open me-2"></i>@ViewData["Title"]</div>
+            <div class="card-body">
+                <form asp-action="@(laThem ? "Them" : "Sua")" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                    <input type="hidden" asp-for="MaPhong" />
+                    <input type="hidden" asp-for="TrangThaiHienTai" />
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="TenPhong" class="form-label"></label>
+                            <input asp-for="TenPhong" class="form-control" placeholder="VD: P105" />
+                            <span asp-validation-for="TenPhong" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="Tang" class="form-label"></label>
+                            <input asp-for="Tang" type="number" min="0" class="form-control" />
+                            <span asp-validation-for="Tang" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="MaLoaiPhong" class="form-label"></label>
+                            <select asp-for="MaLoaiPhong" class="form-select" id="chonLoaiPhong">
+                                <option value="">-- Chọn loại phòng --</option>
+                                @foreach (var l in loaiPhongs)
+                                {
+                                    <option value="@l.MaLoaiPhong" data-gia="@l.GiaThueMacDinh.ToString("0")">@l.TenLoaiPhong (@DinhDang.So(l.DienTich) m², tối đa @l.SoNguoiToiDa người)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="MaLoaiPhong" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="GiaThue" class="form-label"></label>
+                            <input asp-for="GiaThue" type="number" step="1000" min="0" class="form-control" id="giaThue" />
+                            <div class="form-text">Mặc định lấy theo giá của loại phòng, có thể sửa. Đổi giá phòng không ảnh hưởng hợp đồng đang hiệu lực.</div>
+                            <span asp-validation-for="GiaThue" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="TrangThai" class="form-label"></label>
+                        @if (dangThue)
+                        {
+                            <input type="hidden" asp-for="TrangThai" />
+                            <div class="form-control-plaintext"><span class="badge text-bg-primary">Đang thuê</span>
+                                <small class="text-muted ms-2">Trạng thái do hệ thống tự đặt theo hợp đồng, không sửa tay được.</small></div>
+                        }
+                        else
+                        {
+                            <select asp-for="TrangThai" class="form-select">
+                                <option value="@TrangThaiPhong.Trong">Trống</option>
+                                <option value="@TrangThaiPhong.BaoTri">Bảo trì</option>
+                            </select>
+                            <div class="form-text">Chỉ chuyển được giữa Trống và Bảo trì. "Đang thuê" do hệ thống đặt khi lập hợp đồng.</div>
+                        }
+                        <span asp-validation-for="TrangThai" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="GhiChu" class="form-label"></label>
+                        <textarea asp-for="GhiChu" rows="2" class="form-control"></textarea>
+                        <span asp-validation-for="GhiChu" class="text-danger small"></span>
+                    </div>
+                    <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Lưu</button>
+                    @if (laThem)
+                    {
+                        <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+                    }
+                    else
+                    {
+                        <a asp-action="ChiTiet" asp-route-id="@Model.MaPhong" class="btn btn-outline-secondary">Quay lại</a>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Khi chọn loại phòng: điền sẵn giá thuê mặc định (vẫn cho sửa)
+        document.getElementById('chonLoaiPhong').addEventListener('change', function () {
+            const gia = this.selectedOptions[0]?.dataset.gia;
+            if (gia) document.getElementById('giaThue').value = gia;
+        });
+    </script>
+}

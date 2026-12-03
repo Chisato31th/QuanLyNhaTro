@@ -1,0 +1,51 @@
+@model List<LoaiPhongDongVM>
+@{
+    ViewData["Title"] = "Loại phòng";
+    var laAdmin = User.LaAdmin();
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-grid-3x3-gap me-2"></i>Loại phòng</h4>
+    <a asp-action="Them" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Thêm loại phòng</a>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>#</th><th>Tên loại phòng</th><th class="text-end">Diện tích</th><th class="text-center">Số người tối đa</th><th class="tien">Giá thuê mặc định</th><th class="text-center">Số phòng</th><th>Mô tả</th><th class="text-end">Thao tác</th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">Chưa có loại phòng nào.</td></tr>
+                }
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var x = Model[i]; var lp = x.LoaiPhong;
+                    <tr>
+                        <td>@(i + 1)</td>
+                        <td class="fw-semibold">@lp.TenLoaiPhong</td>
+                        <td class="text-end">@DinhDang.So(lp.DienTich) m²</td>
+                        <td class="text-center">@lp.SoNguoiToiDa</td>
+                        <td class="tien">@DinhDang.Tien(lp.GiaThueMacDinh)</td>
+                        <td class="text-center">
+                            <a asp-controller="Phong" asp-action="Index" asp-route-maLoaiPhong="@lp.MaLoaiPhong">@x.SoPhong</a>
+                            <small class="text-muted">(@x.SoPhongDangThue đang thuê)</small>
+                        </td>
+                        <td class="small text-muted">@lp.MoTa</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Sua" asp-route-id="@lp.MaLoaiPhong" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Sửa</a>
+                            @if (laAdmin)
+                            {
+                                <form asp-action="Xoa" asp-route-id="@lp.MaLoaiPhong" method="post" class="d-inline"
+                                      data-confirm="Xóa loại phòng &quot;@lp.TenLoaiPhong&quot;? Thao tác này không thể hoàn tác.">
+                                    <button class="btn btn-sm btn-outline-danger" disabled="@(x.SoPhong > 0)" title="@(x.SoPhong > 0 ? "Đang có phòng sử dụng loại này" : null)"><i class="bi bi-trash"></i> Xóa</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>Sửa giá thuê mặc định của loại phòng không làm thay đổi giá của các phòng hiện có hay hợp đồng đang hiệu lực.</p>

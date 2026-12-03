@@ -1,0 +1,102 @@
+@model CongNoIndexVM
+@{
+    ViewData["Title"] = "Công nợ & Thanh toán";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<partial name="~/Views/CongNo/_TabCongNo.cshtml" model="@("CongNo")" />
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Tổng công nợ</div><div class="stat-value text-danger">@DinhDang.Tien(Model.TongNo)</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Số hóa đơn còn nợ</div><div class="stat-value">@Model.SoHoaDon</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Hóa đơn quá hạn</div><div class="stat-value text-warning">@Model.SoQuaHan</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Nợ quá hạn</div><div class="stat-value text-danger">@DinhDang.Tien(Model.TongNoQuaHan)</div></div></div></div>
+</div>
+
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-sm-4 col-md-3">
+            <label class="form-label small mb-1">Phòng</label>
+            <select name="maPhong" class="form-select">
+                <option value="">Tất cả phòng</option>
+                @foreach (var p in Model.Phongs) { <option value="@p.MaPhong" selected="@(Model.MaPhong == p.MaPhong)">@p.TenPhong</option> }
+            </select>
+        </div>
+        <div class="col-sm-4 col-md-3">
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="chiQuaHan" value="true" id="chiQuaHan" checked="@Model.ChiQuaHan" />
+                <label class="form-check-label" for="chiQuaHan">Chỉ hiện hóa đơn quá hạn</label>
+            </div>
+        </div>
+        <div class="col-sm-4 col-md-6 d-flex gap-1 justify-content-md-end">
+            <button class="btn btn-primary"><i class="bi bi-funnel"></i> Lọc</button>
+            <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-lg"></i></a>
+            <a asp-action="XuatExcel" asp-route-maPhong="@Model.MaPhong" asp-route-chiQuaHan="@Model.ChiQuaHan" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-header">Hóa đơn chưa thanh toán đủ</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Số hóa đơn</th><th>Kỳ</th><th>Phòng</th><th>Người đại diện</th><th class="tien">Tổng</th><th class="tien">Đã thu</th><th class="tien">Còn nợ</th><th>Hạn TT</th><th class="text-center">Quá hạn</th><th></th></tr></thead>
+                    <tbody>
+                        @if (Model.Trang.Items.Count == 0)
+                        {
+                            <tr><td colspan="10" class="text-center text-muted py-4">Không có công nợ. 🎉</td></tr>
+                        }
+                        @foreach (var x in Model.Trang.Items)
+                        {
+                            <tr class="@(x.SoNgayQuaHan > 0 ? "qua-han" : "")">
+                                <td class="fw-semibold"><a asp-controller="HoaDon" asp-action="ChiTiet" asp-route-id="@x.MaHoaDon">@x.SoHoaDon</a></td>
+                                <td>@DinhDang.Ky(x.Thang, x.Nam)</td>
+                                <td>@x.TenPhong</td>
+                                <td>@x.NguoiDaiDien<br /><small class="text-muted">@x.SoDienThoai</small></td>
+                                <td class="tien">@DinhDang.Tien(x.TongTien)</td>
+                                <td class="tien">@DinhDang.Tien(x.DaThanhToan)</td>
+                                <td class="tien text-danger fw-semibold">@DinhDang.Tien(x.ConNo)</td>
+                                <td>@DinhDang.Ngay(x.HanThanhToan)</td>
+                                <td class="text-center">@if (x.SoNgayQuaHan > 0) { <span class="badge text-bg-danger">@x.SoNgayQuaHan ngày</span> } else { <span class="text-muted small">Chưa đến hạn</span> }</td>
+                                <td class="text-end"><a asp-controller="ThanhToan" asp-action="ThuTien" asp-route-maHoaDon="@x.MaHoaDon" asp-route-returnUrl="@returnUrl" class="btn btn-sm btn-success text-nowrap"><i class="bi bi-cash"></i> Thu tiền</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                    @if (Model.Trang.Items.Count > 0)
+                    {
+                        <tfoot><tr class="table-light"><td colspan="6" class="text-end fw-semibold">Tổng nợ</td><td class="tien fw-bold text-danger">@DinhDang.Tien(Model.TongNo)</td><td colspan="3"></td></tr></tfoot>
+                    }
+                </table>
+            </div>
+        </div>
+        <partial name="_PhanTrang" model="Model.Trang.ThongTin" />
+    </div>
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-header">Gộp nợ theo phòng / khách</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>Phòng</th><th>Khách</th><th class="text-center">Số HĐ</th><th class="tien">Tổng nợ</th></tr></thead>
+                    <tbody>
+                        @if (Model.GopTheoPhong.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">Không có.</td></tr>
+                        }
+                        @foreach (var g in Model.GopTheoPhong)
+                        {
+                            <tr>
+                                <td class="fw-semibold"><a asp-action="Index" asp-route-maPhong="@g.MaPhong">@g.TenPhong</a></td>
+                                <td><a asp-controller="KhachThue" asp-action="ChiTiet" asp-route-id="@g.MaKhachThue">@g.NguoiDaiDien</a><br /><small class="text-muted">@g.SoDienThoai</small></td>
+                                <td class="text-center">@g.SoHoaDon</td>
+                                <td class="tien text-danger">@DinhDang.Tien(g.TongNo)
+                                    @if (g.SoNgayQuaHanLonNhat > 0) { <br /><small class="text-muted">quá hạn tới @g.SoNgayQuaHanLonNhat ngày</small> }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

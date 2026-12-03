@@ -1,0 +1,97 @@
+@model HoaDonIndexVM
+@{
+    ViewData["Title"] = "Hóa đơn";
+    var loc = Model.Loc;
+    var homNay = DateTime.Today;
+    var namNay = homNay.Year;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-receipt me-2"></i>Hóa đơn tiền phòng</h4>
+    <div class="d-flex gap-2">
+        <a asp-action="Tao" class="btn btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Lập hóa đơn lẻ</a>
+        <a asp-action="HangLoat" class="btn btn-primary"><i class="bi bi-collection me-1"></i>Lập hàng loạt theo kỳ</a>
+    </div>
+</div>
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Tháng</label>
+            <select name="thang" class="form-select">
+                <option value="">Tất cả</option>
+                @for (int t = 1; t <= 12; t++) { <option value="@t" selected="@(loc.Thang == t)">Tháng @t</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Năm</label>
+            <select name="nam" class="form-select">
+                <option value="">Tất cả</option>
+                @for (int n = namNay - 3; n <= namNay; n++) { <option value="@n" selected="@(loc.Nam == n)">@n</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Phòng</label>
+            <select name="maPhong" class="form-select">
+                <option value="">Tất cả</option>
+                @foreach (var p in Model.Phongs) { <option value="@p.MaPhong" selected="@(loc.MaPhong == p.MaPhong)">@p.TenPhong</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">Trạng thái</label>
+            <select name="trangThai" class="form-select">
+                <option value="">Tất cả</option>
+                @foreach (var s in TrangThaiHoaDon.TatCa) { <option value="@s" selected="@(loc.TrangThai == s)">@TrangThaiHoaDon.Nhan(s)</option> }
+                <option value="ConNo" selected="@(loc.TrangThai == "ConNo")">Còn nợ (chưa TT + một phần)</option>
+                <option value="QuaHan" selected="@(loc.TrangThai == "QuaHan")">Quá hạn</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button class="btn btn-primary w-100"><i class="bi bi-funnel"></i> Lọc</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Xóa lọc"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+<div class="d-flex flex-wrap gap-3 mb-2 small">
+    <span>Tổng phải thu (không tính HĐ hủy): <b>@DinhDang.Tien(Model.TongTien)</b></span>
+    <span>Đã thu: <b class="text-success">@DinhDang.Tien(Model.TongDaThu)</b></span>
+    <span>Còn nợ: <b class="text-danger">@DinhDang.Tien(Model.TongTien - Model.TongDaThu)</b></span>
+    <span class="ms-auto"><span class="badge" style="background:#f8d7da">&nbsp;&nbsp;</span> Quá hạn thanh toán</span>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Số hóa đơn</th><th>Kỳ</th><th>Phòng</th><th>Người đại diện</th><th>Ngày lập</th><th>Hạn TT</th><th class="tien">Tổng tiền</th><th class="tien">Đã thu</th><th class="tien">Còn nợ</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody>
+                @if (Model.Trang.Items.Count == 0)
+                {
+                    <tr><td colspan="11" class="text-center text-muted py-4">Không có hóa đơn nào.</td></tr>
+                }
+                @foreach (var h in Model.Trang.Items)
+                {
+                    var conNo = h.TrangThai == TrangThaiHoaDon.DaHuy ? 0 : h.TongTien - h.DaThanhToan;
+                    var quaHan = conNo > 0 && h.HanThanhToan < homNay;
+                    <tr class="@(quaHan ? "qua-han" : "") @(h.TrangThai == TrangThaiHoaDon.DaHuy ? "text-muted" : "")">
+                        <td class="fw-semibold"><a asp-action="ChiTiet" asp-route-id="@h.MaHoaDon">@h.SoHoaDon</a></td>
+                        <td>@DinhDang.Ky(h.Thang, h.Nam)</td>
+                        <td>@h.Phong.TenPhong</td>
+                        <td>@h.HopDong.KhachDaiDien.HoTen</td>
+                        <td>@DinhDang.Ngay(h.NgayLap)</td>
+                        <td>@DinhDang.Ngay(h.HanThanhToan) @if (quaHan) { <span class="badge text-bg-danger">Quá @((homNay - h.HanThanhToan).Days) ngày</span> }</td>
+                        <td class="tien">@DinhDang.Tien(h.TongTien)</td>
+                        <td class="tien">@DinhDang.Tien(h.DaThanhToan)</td>
+                        <td class="tien @(conNo > 0 ? "text-danger fw-semibold" : "")">@DinhDang.Tien(conNo)</td>
+                        <td><span class="badge text-bg-@TrangThaiHoaDon.Mau(h.TrangThai)">@TrangThaiHoaDon.Nhan(h.TrangThai)</span></td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="ChiTiet" asp-route-id="@h.MaHoaDon" class="btn btn-sm btn-outline-secondary" title="Chi tiết"><i class="bi bi-eye"></i></a>
+                            <a asp-action="In" asp-route-id="@h.MaHoaDon" target="_blank" class="btn btn-sm btn-outline-secondary" title="In"><i class="bi bi-printer"></i></a>
+                            @if (conNo > 0)
+                            {
+                                <a asp-controller="ThanhToan" asp-action="ThuTien" asp-route-maHoaDon="@h.MaHoaDon" class="btn btn-sm btn-outline-success" title="Thu tiền"><i class="bi bi-cash"></i></a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<partial name="_PhanTrang" model="Model.Trang.ThongTin" />

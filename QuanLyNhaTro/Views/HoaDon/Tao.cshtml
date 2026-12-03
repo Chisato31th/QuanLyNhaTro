@@ -1,0 +1,115 @@
+@model HoaDonTaoVM
+@{
+    ViewData["Title"] = "Lập hóa đơn";
+    var namNay = DateTime.Today.Year;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-receipt me-2"></i>Lập hóa đơn cho một hợp đồng</h4>
+    <div class="d-flex gap-2">
+        <a asp-action="HangLoat" asp-route-thang="@Model.Thang" asp-route-nam="@Model.Nam" class="btn btn-outline-primary"><i class="bi bi-collection me-1"></i>Lập hàng loạt</a>
+        <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Danh sách</a>
+    </div>
+</div>
+
+<!-- Bước 1: chọn hợp đồng và kỳ -->
+<form method="get" asp-action="Tao" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small mb-1">Hợp đồng</label>
+            <select name="maHopDong" class="form-select" required>
+                <option value="">-- Chọn hợp đồng --</option>
+                @foreach (var h in Model.HopDongs)
+                {
+                    <option value="@h.MaHopDong" selected="@(h.MaHopDong == Model.MaHopDong)">
+                        @h.Phong.TenPhong – @h.SoHopDong – @h.KhachDaiDien.HoTen (@TrangThaiHopDong.Nhan(h.TrangThai))
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-4 col-md-2">
+            <label class="form-label small mb-1">Tháng</label>
+            <select name="thang" class="form-select">
+                @for (int t = 1; t <= 12; t++) { <option value="@t" selected="@(t == Model.Thang)">Tháng @t</option> }
+            </select>
+        </div>
+        <div class="col-4 col-md-2">
+            <label class="form-label small mb-1">Năm</label>
+            <select name="nam" class="form-select">
+                @for (int n = namNay - 3; n <= namNay; n++) { <option value="@n" selected="@(n == Model.Nam)">@n</option> }
+            </select>
+        </div>
+        <div class="col-4 col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-calculator"></i> Tính thử</button></div>
+    </div>
+</form>
+
+@if (Model.Loi != null)
+{
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-1"></i>@Model.Loi
+        @if (Model.MaHoaDonDaCo.HasValue)
+        {
+            <a asp-action="ChiTiet" asp-route-id="@Model.MaHoaDonDaCo" class="alert-link ms-1">Xem hóa đơn &rarr;</a>
+        }
+        else if (Model.Loi.Contains("chỉ số"))
+        {
+            <a asp-controller="ChiSo" asp-action="Index" asp-route-thang="@Model.Thang" asp-route-nam="@Model.Nam" class="alert-link ms-1">Ghi chỉ số kỳ này &rarr;</a>
+        }
+    </div>
+}
+
+@if (Model.DuKien != null)
+{
+    var d = Model.DuKien;
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">Hóa đơn dự kiến – HD@(d.Nam.ToString("0000"))@(d.Thang.ToString("00"))-@d.TenPhong · @d.SoHopDong · @d.NguoiDaiDien</div>
+                <div class="table-responsive"><partial name="_BangDuKien" model="d" /></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">Xác nhận lập hóa đơn</div>
+                <div class="card-body">
+                    <form asp-action="Tao" method="post">
+                        <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+                        <input type="hidden" asp-for="MaHopDong" />
+                        <input type="hidden" asp-for="Thang" />
+                        <input type="hidden" asp-for="Nam" />
+                        <div class="mb-3">
+                            <label asp-for="HanThanhToan" class="form-label"></label>
+                            <input asp-for="HanThanhToan" type="date" class="form-control" />
+                            <div class="form-text">Mặc định ngày 10 của tháng sau kỳ.</div>
+                            @if (Model.HanThanhToan < DateTime.Today)
+                            {
+                                <div class="form-text text-warning"><i class="bi bi-exclamation-triangle"></i> Hạn này đã qua so với hôm nay – hóa đơn sẽ được tính là quá hạn ngay khi lập. Có thể sửa hạn nếu cần.</div>
+                            }
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="GiamTru" class="form-label"></label>
+                            <input asp-for="GiamTru" type="number" min="0" max="@d.TongCong.ToString("0")" step="1000" class="form-control" id="giamTru" />
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="GhiChu" class="form-label"></label>
+                            <input asp-for="GhiChu" class="form-control" />
+                        </div>
+                        <div class="d-flex justify-content-between fs-5 mb-3">
+                            <span>Tổng tiền:</span><b class="text-primary" id="tongTien" data-tong="@d.TongCong.ToString("0")">@DinhDang.Tien(d.TongCong - Model.GiamTru)</b>
+                        </div>
+                        <button class="btn btn-success w-100"><i class="bi bi-check2-circle me-1"></i>Lập hóa đơn</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        const gt = document.getElementById('giamTru');
+        if (gt) gt.addEventListener('input', function () {
+            const el = document.getElementById('tongTien');
+            el.textContent = dinhDangTien(parseFloat(el.dataset.tong) - (parseFloat(this.value) || 0));
+        });
+    </script>
+}

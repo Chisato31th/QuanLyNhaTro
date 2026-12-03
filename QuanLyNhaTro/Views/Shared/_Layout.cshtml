@@ -1,0 +1,112 @@
+﻿@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string Act(params string[] c) => c.Contains(ctrl, StringComparer.OrdinalIgnoreCase) ? "active" : "";
+    var laAdmin = User.LaAdmin();
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Quản lý nhà trọ</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <div class="d-flex app-wrapper">
+        <!-- Sidebar: cố định trên màn hình lớn, dạng offcanvas trên màn hình nhỏ -->
+        <aside class="offcanvas-lg offcanvas-start sidebar text-bg-dark" tabindex="-1" id="sidebar">
+            <div class="offcanvas-header border-bottom border-secondary">
+                <span class="fw-bold"><i class="bi bi-house-door-fill me-2"></i>Nhà trọ</span>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Đóng"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column p-0">
+                <a asp-controller="Home" asp-action="Index" class="sidebar-brand d-none d-lg-flex align-items-center text-white text-decoration-none">
+                    <i class="bi bi-house-door-fill fs-4 me-2 text-warning"></i>
+                    <span class="fw-bold">QUẢN LÝ NHÀ TRỌ</span>
+                </a>
+                <nav class="nav flex-column sidebar-nav py-2">
+                    <a class="nav-link @Act("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i>Tổng quan</a>
+                    <a class="nav-link @Act("Phong")" asp-controller="Phong" asp-action="Index"><i class="bi bi-door-open"></i>Phòng</a>
+                    <a class="nav-link @Act("LoaiPhong")" asp-controller="LoaiPhong" asp-action="Index"><i class="bi bi-grid-3x3-gap"></i>Loại phòng</a>
+                    <a class="nav-link @Act("KhachThue")" asp-controller="KhachThue" asp-action="Index"><i class="bi bi-people"></i>Khách thuê</a>
+                    <a class="nav-link @Act("HopDong")" asp-controller="HopDong" asp-action="Index"><i class="bi bi-file-earmark-text"></i>Hợp đồng</a>
+                    <a class="nav-link @Act("ChiSo")" asp-controller="ChiSo" asp-action="Index"><i class="bi bi-lightning-charge"></i>Chỉ số điện nước</a>
+                    <a class="nav-link @Act("HoaDon")" asp-controller="HoaDon" asp-action="Index"><i class="bi bi-receipt"></i>Hóa đơn</a>
+                    <a class="nav-link @Act("CongNo", "ThanhToan")" asp-controller="CongNo" asp-action="Index"><i class="bi bi-cash-coin"></i>Công nợ &amp; Thanh toán</a>
+                    <a class="nav-link @Act("DichVu")" asp-controller="DichVu" asp-action="Index"><i class="bi bi-sliders"></i>Dịch vụ &amp; Đơn giá</a>
+                    <a class="nav-link @Act("TraCuu")" asp-controller="TraCuu" asp-action="Index"><i class="bi bi-search"></i>Tra cứu lịch sử thuê</a>
+                    <a class="nav-link @Act("ThongKe")" asp-controller="ThongKe" asp-action="Index"><i class="bi bi-bar-chart-line"></i>Thống kê</a>
+                    @if (laAdmin)
+                    {
+                        <a class="nav-link @Act("TaiKhoan")" asp-controller="TaiKhoan" asp-action="Index"><i class="bi bi-person-gear"></i>Tài khoản</a>
+                    }
+                </nav>
+                <div class="mt-auto p-3 small text-secondary border-top border-secondary">
+                    Hôm nay: @DinhDang.Ngay(DateTime.Today)
+                </div>
+            </div>
+        </aside>
+
+        <div class="flex-grow-1 d-flex flex-column min-vw-0 main-col">
+            <header class="topbar bg-white border-bottom d-flex align-items-center px-3">
+                <button class="btn btn-outline-secondary d-lg-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Mở menu">
+                    <i class="bi bi-list"></i>
+                </button>
+                <span class="fw-semibold text-truncate">@ViewData["Title"]</span>
+                <div class="ms-auto dropdown">
+                    <button class="btn btn-light dropdown-toggle d-flex align-items-center" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-circle fs-5 me-2"></i>
+                        <span class="d-none d-sm-inline text-start lh-sm">
+                            <span class="d-block fw-semibold">@User.HoTen()</span>
+                            <small class="text-muted">@VaiTro.Nhan(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</small>
+                        </span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><span class="dropdown-item-text small text-muted">Đăng nhập: <b>@User.Identity?.Name</b></span></li>
+                        <li><a class="dropdown-item" asp-controller="TaiKhoan" asp-action="DoiMatKhau"><i class="bi bi-key me-2"></i>Đổi mật khẩu</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post">
+                                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </header>
+
+            <main class="p-3 p-md-4 flex-grow-1">
+                <partial name="_ThongBao" />
+                @RenderBody()
+            </main>
+            <footer class="text-muted small px-4 py-2 border-top bg-white">
+                &copy; 2026 – Hệ thống quản lý nhà trọ · Đồ án môn học
+            </footer>
+        </div>
+    </div>
+
+    <!-- Hộp thoại xác nhận dùng chung cho thao tác xóa/hủy (thay cho confirm()) -->
+    <div class="modal fade" id="modalXacNhan" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i><span id="modalXacNhanTieuDe">Xác nhận</span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body" id="modalXacNhanNoiDung">Bạn có chắc chắn?</div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Không</button>
+                    <button type="button" class="btn btn-danger" id="modalXacNhanDongY">Đồng ý</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

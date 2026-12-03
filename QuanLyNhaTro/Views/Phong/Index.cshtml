@@ -1,0 +1,159 @@
+@model PhongIndexVM
+@{
+    ViewData["Title"] = "Phòng";
+    var loc = Model.Loc;
+    var laThe = loc.CheDo != "bang";
+    var dsDem = laThe ? Model.TatCa : Model.TrangBang.Items;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-door-open me-2"></i>Danh sách phòng</h4>
+    <div class="d-flex gap-2">
+        <div class="btn-group">
+            <a asp-action="Index" asp-all-route-data="@(new Dictionary<string, string?> { ["cheDo"] = "the", ["tang"] = loc.Tang?.ToString(), ["maLoaiPhong"] = loc.MaLoaiPhong?.ToString(), ["trangThai"] = loc.TrangThai, ["giaTu"] = loc.GiaTu?.ToString(), ["giaDen"] = loc.GiaDen?.ToString(), ["tuKhoa"] = loc.TuKhoa })"
+               class="btn btn-outline-secondary @(laThe ? "active" : "")"><i class="bi bi-grid-3x2-gap"></i> Dạng thẻ</a>
+            <a asp-action="Index" asp-all-route-data="@(new Dictionary<string, string?> { ["cheDo"] = "bang", ["tang"] = loc.Tang?.ToString(), ["maLoaiPhong"] = loc.MaLoaiPhong?.ToString(), ["trangThai"] = loc.TrangThai, ["giaTu"] = loc.GiaTu?.ToString(), ["giaDen"] = loc.GiaDen?.ToString(), ["tuKhoa"] = loc.TuKhoa })"
+               class="btn btn-outline-secondary @(!laThe ? "active" : "")"><i class="bi bi-table"></i> Dạng bảng</a>
+        </div>
+        <a asp-action="Them" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Thêm phòng</a>
+    </div>
+</div>
+
+<!-- Bộ lọc -->
+<form method="get" class="card card-body mb-3">
+    <input type="hidden" name="cheDo" value="@loc.CheDo" />
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Tìm tên phòng</label>
+            <input name="tuKhoa" value="@loc.TuKhoa" class="form-control" placeholder="VD: P101" />
+        </div>
+        <div class="col-6 col-md-1">
+            <label class="form-label small mb-1">Tầng</label>
+            <select name="tang" class="form-select">
+                <option value="">Tất cả</option>
+                @foreach (var t in Model.Tangs)
+                {
+                    <option value="@t" selected="@(loc.Tang == t)">Tầng @t</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Loại phòng</label>
+            <select name="maLoaiPhong" class="form-select">
+                <option value="">Tất cả</option>
+                @foreach (var l in Model.LoaiPhongs)
+                {
+                    <option value="@l.MaLoaiPhong" selected="@(loc.MaLoaiPhong == l.MaLoaiPhong)">@l.TenLoaiPhong</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Trạng thái</label>
+            <select name="trangThai" class="form-select">
+                <option value="">Tất cả</option>
+                @foreach (var s in TrangThaiPhong.TatCa)
+                {
+                    <option value="@s" selected="@(loc.TrangThai == s)">@TrangThaiPhong.Nhan(s)</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Giá từ (₫)</label>
+            <input name="giaTu" type="number" step="100000" min="0" value="@loc.GiaTu" class="form-control" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Giá đến (₫)</label>
+            <input name="giaDen" type="number" step="100000" min="0" value="@loc.GiaDen" class="form-control" />
+        </div>
+        <div class="col-12 col-md-1 d-flex gap-1">
+            <button class="btn btn-primary w-100" title="Lọc"><i class="bi bi-funnel"></i></button>
+            <a asp-action="Index" asp-route-cheDo="@loc.CheDo" class="btn btn-outline-secondary" title="Xóa lọc"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+<div class="d-flex flex-wrap gap-3 mb-3 small">
+    <span><span class="badge text-bg-success">&nbsp;</span> Trống</span>
+    <span><span class="badge text-bg-primary">&nbsp;</span> Đang thuê</span>
+    <span><span class="badge text-bg-warning">&nbsp;</span> Bảo trì</span>
+</div>
+
+@if (laThe)
+{
+    if (Model.TatCa.Count == 0)
+    {
+        <div class="alert alert-light border text-center">Không có phòng nào phù hợp bộ lọc.</div>
+    }
+    foreach (var nhom in Model.TatCa.GroupBy(p => p.Tang).OrderBy(g => g.Key))
+    {
+        <h6 class="text-uppercase text-muted mt-3 mb-2"><i class="bi bi-building me-1"></i>Tầng @nhom.Key <small>(@nhom.Count() phòng)</small></h6>
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-xl-6 g-3 mb-2">
+            @foreach (var p in nhom)
+            {
+                <div class="col">
+                    <a asp-action="ChiTiet" asp-route-id="@p.MaPhong" class="text-decoration-none text-reset">
+                        <div class="card room-card room-@p.TrangThai">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <span class="room-name">@p.TenPhong</span>
+                                    <span class="badge text-bg-@TrangThaiPhong.Mau(p.TrangThai)">@TrangThaiPhong.Nhan(p.TrangThai)</span>
+                                </div>
+                                <div class="small text-muted">@p.TenLoaiPhong · @DinhDang.So(p.DienTich) m²</div>
+                                <div class="fw-semibold mt-1">@DinhDang.Tien(p.GiaThue)</div>
+                                @if (p.TrangThai == TrangThaiPhong.DangThue && p.NguoiDaiDien != null)
+                                {
+                                    <hr class="my-2" />
+                                    <div class="small text-truncate"><i class="bi bi-person-fill me-1"></i>@p.NguoiDaiDien</div>
+                                    <div class="small text-muted"><i class="bi bi-people me-1"></i>@p.SoNguoiO/@p.SoNguoiToiDa người</div>
+                                }
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            }
+        </div>
+    }
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>#</th><th>Phòng</th><th>Tầng</th><th>Loại phòng</th><th class="text-end">Diện tích</th><th class="tien">Giá thuê</th><th>Trạng thái</th><th>Người đại diện</th><th class="text-center">Số người</th><th>Hợp đồng</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @if (Model.TrangBang.Items.Count == 0)
+                    {
+                        <tr><td colspan="11" class="text-center text-muted py-4">Không có phòng nào phù hợp bộ lọc.</td></tr>
+                    }
+                    @for (int i = 0; i < Model.TrangBang.Items.Count; i++)
+                    {
+                        var p = Model.TrangBang.Items[i];
+                        <tr>
+                            <td>@(Model.TrangBang.ViTriDau + i + 1)</td>
+                            <td class="fw-semibold"><a asp-action="ChiTiet" asp-route-id="@p.MaPhong">@p.TenPhong</a></td>
+                            <td>@p.Tang</td>
+                            <td>@p.TenLoaiPhong</td>
+                            <td class="text-end">@DinhDang.So(p.DienTich) m²</td>
+                            <td class="tien">@DinhDang.Tien(p.GiaThue)</td>
+                            <td><span class="badge text-bg-@TrangThaiPhong.Mau(p.TrangThai)">@TrangThaiPhong.Nhan(p.TrangThai)</span></td>
+                            <td>@p.NguoiDaiDien</td>
+                            <td class="text-center">@(p.SoNguoiO.HasValue ? $"{p.SoNguoiO}/{p.SoNguoiToiDa}" : "")</td>
+                            <td>
+                                @if (p.MaHopDong.HasValue)
+                                {
+                                    <a asp-controller="HopDong" asp-action="ChiTiet" asp-route-id="@p.MaHopDong">@p.SoHopDong</a>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="ChiTiet" asp-route-id="@p.MaPhong" class="btn btn-sm btn-outline-secondary" title="Chi tiết"><i class="bi bi-eye"></i></a>
+                                <a asp-action="Sua" asp-route-id="@p.MaPhong" class="btn btn-sm btn-outline-primary" title="Sửa"><i class="bi bi-pencil"></i></a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <partial name="_PhanTrang" model="Model.TrangBang.ThongTin" />
+}

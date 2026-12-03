@@ -1,0 +1,65 @@
+﻿@model DangNhapVM
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng nhập - Quản lý nhà trọ</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="login-bg d-flex align-items-center">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-sm-9 col-md-6 col-lg-4">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body p-4">
+                        <div class="text-center mb-4">
+                            <i class="bi bi-house-door-fill text-primary" style="font-size:3rem"></i>
+                            <h4 class="fw-bold mt-2 mb-0">QUẢN LÝ NHÀ TRỌ</h4>
+                            <small class="text-muted">Đăng nhập để tiếp tục</small>
+                        </div>
+                        <partial name="_ThongBao" />
+                        <form asp-action="DangNhap" method="post">
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                            <input type="hidden" asp-for="ReturnUrl" />
+                            <div class="mb-3">
+                                <label asp-for="TenDangNhap" class="form-label"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input asp-for="TenDangNhap" class="form-control" autofocus autocomplete="username" />
+                                </div>
+                                <span asp-validation-for="TenDangNhap" class="text-danger small"></span>
+                            </div>
+                            <div class="mb-3">
+                                <label asp-for="MatKhau" class="form-label"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                    <input asp-for="MatKhau" class="form-control" autocomplete="current-password" />
+                                </div>
+                                <span asp-validation-for="MatKhau" class="text-danger small"></span>
+                            </div>
+                            <div class="form-check mb-3">
+                                <input asp-for="GhiNho" class="form-check-input" />
+                                <label asp-for="GhiNho" class="form-check-label"></label>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập</button>
+                        </form>
+                        <hr />
+                        <div class="small text-muted">
+                            Tài khoản mẫu: <code>admin / admin123</code> (Chủ nhà) · <code>nhanvien / nhanvien123</code> (Nhân viên)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+</body>
+</html>

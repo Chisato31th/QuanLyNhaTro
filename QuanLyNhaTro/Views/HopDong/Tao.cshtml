@@ -1,0 +1,303 @@
+@model HopDongTaoVM
+@{
+    ViewData["Title"] = "Lập hợp đồng";
+    var ngaySinhMax = DateTime.Today.AddYears(-16).ToString("yyyy-MM-dd");
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-file-earmark-plus me-2"></i>Lập hợp đồng thuê phòng</h4>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Danh sách hợp đồng</a>
+</div>
+
+@if (Model.PhongTrongs.Count == 0)
+{
+    <div class="alert alert-warning">Hiện không có phòng Trống nào để lập hợp đồng.</div>
+}
+
+<form asp-action="Tao" method="post" id="formHopDong">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <span asp-validation-for="NguoiOCung" class="d-block text-danger mb-2"></span>
+    <div class="row g-3">
+        <!-- Cột trái: phòng + thời hạn + giá -->
+        <div class="col-xl-6">
+            <div class="card mb-3">
+                <div class="card-header"><i class="bi bi-door-open me-2"></i>Phòng và thời hạn</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="MaPhong" class="form-label"></label>
+                        <select asp-for="MaPhong" class="form-select" id="chonPhong">
+                            <option value="">-- Chọn phòng trống --</option>
+                            @foreach (var p in Model.PhongTrongs)
+                            {
+                                <option value="@p.MaPhong" data-gia="@p.GiaThue.ToString("0")" data-toida="@p.SoNguoiToiDa"
+                                        data-csdien="@p.ChiSoDien" data-csnuoc="@p.ChiSoNuoc">@p.TenPhong – @p.TenLoaiPhong – @DinhDang.Tien(p.GiaThue) (tối đa @p.SoNguoiToiDa người)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="MaPhong" class="text-danger small"></span>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-4 mb-3">
+                            <label asp-for="NgayLap" class="form-label"></label>
+                            <input asp-for="NgayLap" type="date" class="form-control" />
+                            <span asp-validation-for="NgayLap" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4 mb-3">
+                            <label asp-for="NgayBatDau" class="form-label"></label>
+                            <input asp-for="NgayBatDau" type="date" class="form-control" />
+                            <span asp-validation-for="NgayBatDau" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4 mb-3">
+                            <label asp-for="NgayKetThuc" class="form-label"></label>
+                            <input asp-for="NgayKetThuc" type="date" class="form-control" />
+                            <span asp-validation-for="NgayKetThuc" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="GiaThue" class="form-label"></label>
+                            <input asp-for="GiaThue" type="number" step="1000" min="0" class="form-control" id="giaThue" />
+                            <span asp-validation-for="GiaThue" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="TienCoc" class="form-label"></label>
+                            <input asp-for="TienCoc" type="number" step="1000" min="0" class="form-control" id="tienCoc" />
+                            <div class="form-text">Mặc định = 1 tháng tiền thuê.</div>
+                            <span asp-validation-for="TienCoc" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="ChiSoDienBanDau" class="form-label"></label>
+                            <input asp-for="ChiSoDienBanDau" type="number" min="0" class="form-control" id="csDien" />
+                            <span asp-validation-for="ChiSoDienBanDau" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="ChiSoNuocBanDau" class="form-label"></label>
+                            <input asp-for="ChiSoNuocBanDau" type="number" min="0" class="form-control" id="csNuoc" />
+                            <span asp-validation-for="ChiSoNuocBanDau" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12 form-text mt-n2 mb-2">Chỉ số ban đầu mặc định là chỉ số mới nhất đã ghi của phòng (nếu có).</div>
+                    </div>
+                    <div class="mb-0">
+                        <label asp-for="GhiChu" class="form-label"></label>
+                        <textarea asp-for="GhiChu" rows="2" class="form-control"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: người ở + dịch vụ -->
+        <div class="col-xl-6">
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-people me-2"></i>Người ở <span class="badge text-bg-secondary" id="demNguoi">0</span></span>
+                    <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalKhachMoi"><i class="bi bi-person-plus"></i> Thêm khách mới</button>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="MaKhachDaiDien" class="form-label"></label>
+                        <select asp-for="MaKhachDaiDien" class="form-select" id="chonDaiDien">
+                            <option value="">-- Chọn người đại diện --</option>
+                            @foreach (var k in Model.KhachRanhs)
+                            {
+                                <option value="@k.MaKhachThue">@k.HoTen – @k.CCCD – @k.SoDienThoai</option>
+                            }
+                        </select>
+                        <span asp-validation-for="MaKhachDaiDien" class="text-danger small"></span>
+                    </div>
+                    <label class="form-label">Người ở cùng</label>
+                    <input type="text" class="form-control form-control-sm mb-2" id="locKhach" placeholder="Lọc theo tên / CCCD / SĐT..." />
+                    <div class="border rounded p-2" style="max-height: 220px; overflow-y: auto" id="dsOCung">
+                        @foreach (var k in Model.KhachRanhs)
+                        {
+                            <div class="form-check khach-item" data-tim="@($"{k.HoTen} {k.CCCD} {k.SoDienThoai}".ToLower())">
+                                <input class="form-check-input chk-ocung" type="checkbox" name="NguoiOCung" value="@k.MaKhachThue" id="oc_@k.MaKhachThue" checked="@Model.NguoiOCung.Contains(k.MaKhachThue)" />
+                                <label class="form-check-label" for="oc_@k.MaKhachThue">@k.HoTen <small class="text-muted">– @k.CCCD</small></label>
+                            </div>
+                        }
+                    </div>
+                    <div class="form-text">Chỉ hiện khách chưa ở trong hợp đồng hiệu lực nào. Số người tối đa: <b id="toiDa">–</b>.</div>
+                    <div class="text-danger small d-none" id="canhBaoNguoi"><i class="bi bi-exclamation-triangle"></i> Số người ở vượt quá số người tối đa của phòng.</div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header"><i class="bi bi-sliders me-2"></i>Dịch vụ đăng ký</div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" id="bangDichVu">
+                        <thead class="table-light"><tr><th></th><th>Dịch vụ</th><th>Cách tính</th><th class="tien">Đơn giá</th><th style="width:90px">Số lượng</th><th class="tien">Thành tiền</th></tr></thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.DichVus.Count; i++)
+                            {
+                                var d = Model.DichVus[i];
+                                <tr data-cachtinh="@d.CachTinh" data-dongia="@d.DonGia.ToString("0")">
+                                    <td>
+                                        <input type="hidden" asp-for="DichVus[i].MaDichVu" />
+                                        <input asp-for="DichVus[i].Chon" class="form-check-input chk-dv" />
+                                    </td>
+                                    <td>@d.TenDichVu <small class="text-muted">(@d.DonViTinh)</small></td>
+                                    <td><span class="badge text-bg-@CachTinhDichVu.Mau(d.CachTinh)">@CachTinhDichVu.Nhan(d.CachTinh)</span></td>
+                                    <td class="tien">@DinhDang.Tien(d.DonGia)</td>
+                                    <td><input asp-for="DichVus[i].SoLuong" type="number" min="1" class="form-control form-control-sm sl-dv" readonly="@(d.CachTinh != CachTinhDichVu.TheoSoLuong)" /></td>
+                                    <td class="tien thanh-tien">0 ₫</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-light"><td colspan="5" class="text-end">Tạm tính dịch vụ/tháng:</td><td class="tien fw-bold" id="tongDv">0 ₫</td></tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <div class="card-footer small text-muted">Điện và nước luôn được áp dụng theo chỉ số, không cần đăng ký. Theo phòng = 1; Theo người = số người ở; Theo số lượng = nhập tay.</div>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary btn-lg"><i class="bi bi-save me-1"></i>Lưu hợp đồng</button>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-lg">Hủy bỏ</a>
+    </div>
+</form>
+
+<!-- Modal: thêm khách mới ngay trên form -->
+<div class="modal fade" id="modalKhachMoi" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="formKhachMoi" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-person-plus me-2"></i>Thêm khách thuê mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger py-2 d-none" id="loiKhachMoi"></div>
+                <div class="row">
+                    <div class="col-md-6 mb-2"><label class="form-label">Họ tên *</label><input name="HoTen" class="form-control" required maxlength="100" /><div class="invalid-feedback" data-loi="HoTen"></div></div>
+                    <div class="col-6 col-md-3 mb-2"><label class="form-label">Ngày sinh *</label><input name="NgaySinh" type="date" max="@ngaySinhMax" class="form-control" required /><div class="invalid-feedback" data-loi="NgaySinh"></div></div>
+                    <div class="col-6 col-md-3 mb-2"><label class="form-label">Giới tính</label>
+                        <select name="GioiTinh" class="form-select"><option value="">--</option>@foreach (var g in DanhMucGioiTinh.TatCa) { <option value="@g">@g</option> }</select></div>
+                    <div class="col-md-4 mb-2"><label class="form-label">Số CCCD *</label><input name="CCCD" class="form-control" required maxlength="12" pattern="\d{12}" inputmode="numeric" /><div class="invalid-feedback" data-loi="CCCD"></div></div>
+                    <div class="col-md-4 mb-2"><label class="form-label">Số điện thoại *</label><input name="SoDienThoai" class="form-control" required maxlength="10" pattern="0\d{9}" inputmode="numeric" /><div class="invalid-feedback" data-loi="SoDienThoai"></div></div>
+                    <div class="col-md-4 mb-2"><label class="form-label">Email</label><input name="Email" type="email" class="form-control" maxlength="100" /><div class="invalid-feedback" data-loi="Email"></div></div>
+                    <div class="col-md-6 mb-2"><label class="form-label">Quê quán</label><input name="QueQuan" class="form-control" maxlength="200" /></div>
+                    <div class="col-md-6 mb-2"><label class="form-label">Nghề nghiệp</label><input name="NgheNghiep" class="form-control" maxlength="100" /></div>
+                </div>
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="lamDaiDien" checked />
+                    <label class="form-check-label" for="lamDaiDien">Chọn làm người đại diện (nếu chưa chọn), ngược lại thêm vào danh sách ở cùng</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="submit" class="btn btn-success" id="btnLuuKhach"><i class="bi bi-save me-1"></i>Lưu khách</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+    (function () {
+        const chonPhong = document.getElementById('chonPhong');
+        const chonDaiDien = document.getElementById('chonDaiDien');
+        const fmt = window.dinhDangTien;
+
+        function soNguoi() {
+            const dd = chonDaiDien.value;
+            let n = dd ? 1 : 0;
+            document.querySelectorAll('.chk-ocung').forEach(c => { if (c.checked && c.value !== dd) n++; });
+            return n;
+        }
+
+        function capNhat() {
+            const opt = chonPhong.selectedOptions[0];
+            const toiDa = opt && opt.dataset.toida ? parseInt(opt.dataset.toida) : null;
+            const n = soNguoi();
+            document.getElementById('demNguoi').textContent = n;
+            document.getElementById('toiDa').textContent = toiDa ?? '–';
+            document.getElementById('canhBaoNguoi').classList.toggle('d-none', !(toiDa && n > toiDa));
+            // Người đại diện không được tick ở mục ở cùng
+            document.querySelectorAll('.chk-ocung').forEach(c => {
+                const laDd = c.value === chonDaiDien.value;
+                c.disabled = laDd; if (laDd) c.checked = false;
+            });
+            // Dịch vụ: TheoPhong = 1, TheoNguoi = số người, TheoSoLuong nhập tay
+            let tong = 0;
+            document.querySelectorAll('#bangDichVu tbody tr').forEach(tr => {
+                const ct = tr.dataset.cachtinh, gia = parseFloat(tr.dataset.dongia);
+                const sl = tr.querySelector('.sl-dv'), chk = tr.querySelector('.chk-dv');
+                if (ct === 'TheoPhong') sl.value = 1;
+                if (ct === 'TheoNguoi') sl.value = Math.max(1, n);
+                const tt = chk.checked ? (parseInt(sl.value) || 0) * gia : 0;
+                tr.querySelector('.thanh-tien').textContent = fmt(tt);
+                tong += tt;
+            });
+            document.getElementById('tongDv').textContent = fmt(tong);
+        }
+
+        chonPhong.addEventListener('change', function () {
+            const o = this.selectedOptions[0];
+            if (o && o.dataset.gia) {
+                document.getElementById('giaThue').value = o.dataset.gia;
+                document.getElementById('tienCoc').value = o.dataset.gia;
+                document.getElementById('csDien').value = o.dataset.csdien;
+                document.getElementById('csNuoc').value = o.dataset.csnuoc;
+            }
+            capNhat();
+        });
+        document.getElementById('giaThue').addEventListener('change', function () {
+            document.getElementById('tienCoc').value = this.value;
+        });
+        chonDaiDien.addEventListener('change', capNhat);
+        document.getElementById('dsOCung').addEventListener('change', capNhat);
+        document.getElementById('bangDichVu').addEventListener('input', capNhat);
+        document.getElementById('bangDichVu').addEventListener('change', capNhat);
+        document.getElementById('locKhach').addEventListener('input', function () {
+            const t = this.value.trim().toLowerCase();
+            document.querySelectorAll('.khach-item').forEach(d => d.classList.toggle('d-none', t && !d.dataset.tim.includes(t)));
+        });
+        capNhat();
+
+        // ===== Thêm khách mới qua AJAX =====
+        const formKhach = document.getElementById('formKhachMoi');
+        formKhach.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            formKhach.querySelectorAll('.is-invalid').forEach(x => x.classList.remove('is-invalid'));
+            const loiChung = document.getElementById('loiKhachMoi');
+            loiChung.classList.add('d-none');
+            if (!formKhach.checkValidity()) { formKhach.classList.add('was-validated'); return; }
+            const fd = new FormData(formKhach);
+            fd.append('__RequestVerificationToken', document.querySelector('#formHopDong input[name="__RequestVerificationToken"]').value);
+            const btn = document.getElementById('btnLuuKhach'); btn.disabled = true;
+            try {
+                const res = await fetch('@Url.Action("ThemNhanh", "KhachThue")', { method: 'POST', body: fd });
+                const kq = await res.json();
+                if (!kq.ok) {
+                    const chung = [];
+                    for (const [k, v] of Object.entries(kq.loi || {})) {
+                        const input = formKhach.querySelector(`[name="${k}"]`);
+                        const fb = formKhach.querySelector(`[data-loi="${k}"]`);
+                        if (input && fb) { input.classList.add('is-invalid'); fb.textContent = v; } else chung.push(v);
+                    }
+                    if (chung.length) { loiChung.textContent = chung.join(' '); loiChung.classList.remove('d-none'); }
+                    formKhach.classList.remove('was-validated');
+                    return;
+                }
+                const nhan = `${kq.hoTen} – ${kq.cccd} – ${kq.sdt}`;
+                chonDaiDien.add(new Option(nhan, kq.id));
+                const div = document.createElement('div');
+                div.className = 'form-check khach-item';
+                div.dataset.tim = `${kq.hoTen} ${kq.cccd} ${kq.sdt}`.toLowerCase();
+                div.innerHTML = `<input class="form-check-input chk-ocung" type="checkbox" name="NguoiOCung" value="${kq.id}" id="oc_${kq.id}" />
+                                 <label class="form-check-label" for="oc_${kq.id}"></label>`;
+                div.querySelector('label').textContent = kq.hoTen + ' – ' + kq.cccd;
+                document.getElementById('dsOCung').prepend(div);
+                if (document.getElementById('lamDaiDien').checked && !chonDaiDien.value) chonDaiDien.value = kq.id;
+                else div.querySelector('input').checked = true;
+                capNhat();
+                formKhach.reset(); formKhach.classList.remove('was-validated');
+                bootstrap.Modal.getInstance(document.getElementById('modalKhachMoi')).hide();
+            } catch (err) {
+                loiChung.textContent = 'Không gửi được dữ liệu. Vui lòng thử lại.'; loiChung.classList.remove('d-none');
+            } finally { btn.disabled = false; }
+        });
+    })();
+    </script>
+}

@@ -1,0 +1,51 @@
+@model LichSuGiaVM
+@{
+    ViewData["Title"] = "Lịch sử thay đổi giá dịch vụ";
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-clock-history me-2"></i>Lịch sử thay đổi giá</h4>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Dịch vụ &amp; Đơn giá</a>
+</div>
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-sm-6 col-md-4">
+            <label class="form-label small mb-1">Dịch vụ</label>
+            <select name="maDichVu" class="form-select" onchange="this.form.submit()">
+                <option value="">Tất cả dịch vụ</option>
+                @foreach (var d in Model.DichVus)
+                {
+                    <option value="@d.MaDichVu" selected="@(Model.MaDichVu == d.MaDichVu)">@d.TenDichVu (@d.MaCode)</option>
+                }
+            </select>
+        </div>
+    </div>
+</form>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>#</th><th>Ngày áp dụng</th><th>Dịch vụ</th><th class="tien">Giá cũ</th><th class="tien">Giá mới</th><th class="text-end">Chênh lệch</th><th>Người cập nhật</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+                @if (Model.Trang.Items.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">Chưa có thay đổi giá nào.</td></tr>
+                }
+                @for (int i = 0; i < Model.Trang.Items.Count; i++)
+                {
+                    var x = Model.Trang.Items[i];
+                    var cl = x.GiaMoi - x.GiaCu;
+                    <tr>
+                        <td>@(Model.Trang.ViTriDau + i + 1)</td>
+                        <td>@DinhDang.Ngay(x.NgayApDung)</td>
+                        <td>@x.DichVu.TenDichVu <code class="small">@x.DichVu.MaCode</code></td>
+                        <td class="tien">@DinhDang.Tien(x.GiaCu)</td>
+                        <td class="tien fw-semibold">@DinhDang.Tien(x.GiaMoi)</td>
+                        <td class="text-end @(cl >= 0 ? "text-danger" : "text-success")">@(cl >= 0 ? "+" : "")@DinhDang.So(cl)</td>
+                        <td>@x.NguoiCapNhat</td>
+                        <td class="small">@x.GhiChu</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<partial name="_PhanTrang" model="Model.Trang.ThongTin" />

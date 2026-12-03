@@ -1,0 +1,148 @@
+@model ChiSoKyVM
+@{
+    ViewData["Title"] = "Ghi chỉ số điện nước";
+    var namNay = DateTime.Today.Year;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-lightning-charge me-2"></i>Ghi chỉ số điện nước – kỳ @DinhDang.Ky(Model.Thang, Model.Nam)</h4>
+    <a asp-action="LichSu" class="btn btn-outline-info"><i class="bi bi-graph-up me-1"></i>Lịch sử chỉ số theo phòng</a>
+</div>
+
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-5 col-sm-3 col-md-2">
+            <label class="form-label small mb-1">Tháng</label>
+            <select name="thang" class="form-select">
+                @for (int t = 1; t <= 12; t++) { <option value="@t" selected="@(t == Model.Thang)">Tháng @t</option> }
+            </select>
+        </div>
+        <div class="col-4 col-sm-3 col-md-2">
+            <label class="form-label small mb-1">Năm</label>
+            <select name="nam" class="form-select">
+                @for (int n = namNay - 3; n <= namNay; n++) { <option value="@n" selected="@(n == Model.Nam)">@n</option> }
+            </select>
+        </div>
+        <div class="col-3 col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-arrow-repeat"></i> Xem</button></div>
+        <div class="col-md-6 small text-muted">
+            Có <b>@Model.Dongs.Count</b> phòng có hợp đồng hiệu lực trong kỳ · đã ghi <b>@Model.SoDaGhi</b>/@Model.Dongs.Count.
+        </div>
+    </div>
+</form>
+
+@if (Model.LaTuongLai)
+{
+    <div class="alert alert-warning"><i class="bi bi-calendar-x me-1"></i>Kỳ @DinhDang.Ky(Model.Thang, Model.Nam) ở tương lai, không được ghi chỉ số.</div>
+}
+else if (Model.Dongs.Count == 0)
+{
+    <div class="alert alert-light border text-center">Không có phòng nào có hợp đồng hiệu lực trong kỳ này.</div>
+}
+else
+{
+    <form asp-action="Luu" method="post" id="formChiSo">
+        <input type="hidden" name="Thang" value="@Model.Thang" />
+        <input type="hidden" name="Nam" value="@Model.Nam" />
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 bang-chiso">
+                    <thead class="table-light">
+                        <tr>
+                            <th rowspan="2">Phòng</th><th rowspan="2">Người đại diện</th>
+                            <th colspan="3" class="text-center border-start">Điện (kWh)</th>
+                            <th colspan="3" class="text-center border-start">Nước (m³)</th>
+                            <th rowspan="2" class="border-start">Ghi chú</th><th rowspan="2">Trạng thái</th>
+                        </tr>
+                        <tr>
+                            <th class="text-end border-start">CS cũ</th><th>CS mới</th><th class="text-end">Tiêu thụ</th>
+                            <th class="text-end border-start">CS cũ</th><th>CS mới</th><th class="text-end">Tiêu thụ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Dongs.Count; i++)
+                        {
+                            var d = Model.Dongs[i];
+                            <tr class="dong-cs @(d.Loi != null ? "table-danger" : "")" data-dien-cu="@d.CsDienCu" data-nuoc-cu="@d.CsNuocCu"
+                                data-tb-dien="@(d.TbDien?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")"
+                                data-tb-nuoc="@(d.TbNuoc?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")">
+                                <td class="fw-semibold">
+                                    <input type="hidden" name="Dongs[@i].MaPhong" value="@d.MaPhong" />
+                                    <a asp-controller="ChiSo" asp-action="LichSu" asp-route-maPhong="@d.MaPhong">@d.TenPhong</a>
+                                </td>
+                                <td class="small">@d.NguoiDaiDien<br /><a asp-controller="HopDong" asp-action="ChiTiet" asp-route-id="@d.MaHopDong" class="text-muted">@d.SoHopDong</a></td>
+                                <td class="text-end border-start">@d.CsDienCu</td>
+                                <td><input type="number" name="Dongs[@i].CsDienMoi" value="@d.CsDienMoi" min="@d.CsDienCu" class="form-control form-control-sm cs-dien" readonly="@d.DaLapHoaDon" /></td>
+                                <td class="text-end tieu-thu tt-dien">–</td>
+                                <td class="text-end border-start">@d.CsNuocCu</td>
+                                <td><input type="number" name="Dongs[@i].CsNuocMoi" value="@d.CsNuocMoi" min="@d.CsNuocCu" class="form-control form-control-sm cs-nuoc" readonly="@d.DaLapHoaDon" /></td>
+                                <td class="text-end tieu-thu tt-nuoc">–</td>
+                                <td class="border-start"><input name="Dongs[@i].GhiChu" value="@d.GhiChu" maxlength="300" class="form-control form-control-sm" readonly="@d.DaLapHoaDon" /></td>
+                                <td class="small text-nowrap">
+                                    @if (d.DaLapHoaDon) { <span class="badge text-bg-secondary"><i class="bi bi-lock"></i> Đã lập HĐ</span> }
+                                    else if (d.MaChiSo.HasValue) { <span class="badge text-bg-success">Đã ghi (sửa)</span> }
+                                    else { <span class="badge text-bg-warning">Chưa ghi</span> }
+                                </td>
+                            </tr>
+                            <tr class="dong-loi @(d.Loi == null ? "d-none" : "")">
+                                <td colspan="10" class="text-danger small py-1 border-0"><i class="bi bi-exclamation-circle me-1"></i><span class="noi-dung-loi">@d.Loi</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <small class="text-muted">
+                    CS cũ = chỉ số mới của kỳ liền trước (hoặc chỉ số ban đầu của hợp đồng). Dòng để trống sẽ được bỏ qua.
+                    <span class="text-warning"><i class="bi bi-exclamation-triangle"></i></span> = tiêu thụ lớn hơn 2 lần trung bình 3 kỳ trước (chỉ cảnh báo).
+                </small>
+                <button class="btn btn-primary" id="btnLuu"><i class="bi bi-save me-1"></i>Lưu tất cả</button>
+            </div>
+        </div>
+    </form>
+}
+
+@section Scripts {
+<script>
+(function () {
+    const form = document.getElementById('formChiSo');
+    if (!form) return;
+    function tinh(tr) {
+        let loi = [];
+        [['dien', 'cs-dien', 'tt-dien', 'kWh', 'điện'], ['nuoc', 'cs-nuoc', 'tt-nuoc', 'm³', 'nước']].forEach(([k, cls, ttCls, dv, ten]) => {
+            const cu = parseInt(tr.dataset[k + 'Cu']);
+            const input = tr.querySelector('.' + cls);
+            const td = tr.querySelector('.' + ttCls);
+            const tb = parseFloat(tr.dataset['tb' + k.charAt(0).toUpperCase() + k.slice(1)]);
+            input.classList.remove('is-invalid');
+            if (input.value === '') { td.textContent = '–'; td.className = 'text-end tieu-thu ' + ttCls; return; }
+            const moi = parseInt(input.value);
+            const tt = moi - cu;
+            td.className = 'text-end tieu-thu ' + ttCls;
+            if (isNaN(moi) || tt < 0) {
+                input.classList.add('is-invalid');
+                td.textContent = 'Sai'; td.classList.add('text-danger');
+                loi.push(`Chỉ số ${ten} mới phải ≥ chỉ số cũ (${cu}).`);
+            } else if (!isNaN(tb) && tb > 0 && tt > 2 * tb) {
+                td.innerHTML = `<span class="text-warning" title="Gấp ${(tt / tb).toFixed(1)} lần TB 3 kỳ trước (${tb.toFixed(1)} ${dv})"><i class="bi bi-exclamation-triangle"></i> ${tt}</span>`;
+            } else {
+                td.textContent = tt;
+            }
+        });
+        const dongLoi = tr.nextElementSibling;
+        if (loi.length) { dongLoi.classList.remove('d-none'); dongLoi.querySelector('.noi-dung-loi').textContent = loi.join(' '); tr.classList.add('table-danger'); }
+        else if (!dongLoi.dataset.server) { dongLoi.classList.add('d-none'); tr.classList.remove('table-danger'); }
+        return loi.length === 0;
+    }
+    // Giữ lỗi từ server cho tới khi người dùng sửa dòng đó
+    document.querySelectorAll('.dong-loi:not(.d-none)').forEach(x => x.dataset.server = '1');
+    document.querySelectorAll('.dong-cs').forEach(tr => {
+        tinh(tr);
+        tr.addEventListener('input', () => { tr.nextElementSibling.dataset.server = ''; tinh(tr); });
+    });
+    form.addEventListener('submit', e => {
+        let ok = true;
+        document.querySelectorAll('.dong-cs').forEach(tr => { if (!tinh(tr)) ok = false; });
+        if (!ok) { e.preventDefault(); document.querySelector('.is-invalid')?.focus(); }
+    });
+})();
+</script>
+}

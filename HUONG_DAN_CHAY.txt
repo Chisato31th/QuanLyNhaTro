@@ -1,0 +1,37 @@
+﻿HỆ THỐNG QUẢN LÝ NHÀ TRỌ – HƯỚNG DẪN CHẠY NHANH
+================================================
+
+1. CẦN CÀI SẴN (trên Windows)
+   - Visual Studio 2026 (bản Community miễn phí), khi cài chọn workload
+     "ASP.NET and web development". Workload này đã gồm .NET 10 SDK và
+     "SQL Server Express LocalDB".
+   - Máy có Internet ở lần chạy đầu (tải thư viện NuGet, Bootstrap Icons, Chart.js).
+
+2. GIẢI NÉN
+   Giải nén file zip ra một thư mục, ví dụ:  C:\Users\<tên bạn>\source\repos\QuanLyNhaTro
+   (tránh đường dẫn quá dài hoặc nằm trong thư mục OneDrive đang đồng bộ).
+
+3. TẠO CƠ SỞ DỮ LIỆU (chỉ làm 1 lần)
+   Nhấp đúp file  TaoDatabase.bat  ở thư mục gốc.
+   Thấy dòng "XONG! Database QuanLyNhaTro đã sẵn sàng: 12 phòng, 17 hóa đơn mẫu" là được.
+
+   Nếu Windows chặn file .bat, làm cách thay thế trong Visual Studio:
+     View > SQL Server Object Explorer > mở rộng (localdb)\MSSQLLocalDB
+     > chuột phải "Databases" chọn New Query > mở file Database\QuanLyNhaTro.sql,
+     copy toàn bộ nội dung dán vào > bấm nút Execute (Ctrl+Shift+E).
+
+4. CHẠY CHƯƠNG TRÌNH
+   - Mở file  QuanLyNhaTro.sln  bằng Visual Studio 2026.
+   - Đợi góc dưới hết dòng "Restoring NuGet packages...".
+   - Bấm F5 (hoặc nút ▶ https). Nếu được hỏi tin cậy chứng chỉ SSL, chọn Yes
+     để trình duyệt không cảnh báo (hoặc No cũng vẫn chạy được).
+
+5. TÀI KHOẢN ĐĂNG NHẬP
+   admin    / admin123      (Chủ nhà – toàn quyền)
+   nhanvien / nhanvien123   (Nhân viên – quyền hạn chế)
+
+6. GẶP LỖI "An exception has been raised that is likely due to a transient failure"
+   Nghĩa là chưa kết nối được database: làm lại bước 3, rồi chạy lại F5.
+   Chi tiết xem mục "Xử lý sự cố" trong README.md.
+
+Tài liệu đầy đủ (chức năng, ERD, công thức hóa đơn, giả định nghiệp vụ): README.md

@@ -1,0 +1,21 @@
+@* Hiển thị thông báo sau mỗi thao tác (TempData) *@
+@{
+    var loai = new (string Key, string Mau, string Icon)[]
+    {
+        ("ThanhCong", "success", "bi-check-circle-fill"),
+        ("Loi", "danger", "bi-x-octagon-fill"),
+        ("CanhBao", "warning", "bi-exclamation-triangle-fill"),
+        ("ThongTin", "info", "bi-info-circle-fill")
+    };
+}
+@foreach (var l in loai)
+{
+    if (TempData[l.Key] is string msg && !string.IsNullOrWhiteSpace(msg))
+    {
+        <div class="alert alert-@l.Mau alert-dismissible fade show d-flex align-items-start" role="alert">
+            <i class="bi @l.Icon me-2 mt-1"></i>
+            <div style="white-space: pre-line">@msg</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+}

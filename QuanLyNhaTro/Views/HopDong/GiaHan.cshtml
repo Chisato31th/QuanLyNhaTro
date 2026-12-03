@@ -1,0 +1,45 @@
+@model GiaHanVM
+@{
+    ViewData["Title"] = $"Gia hạn {Model.SoHopDong}";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-calendar-plus me-2"></i>Gia hạn hợp đồng @Model.SoHopDong – phòng @Model.TenPhong</div>
+            <div class="card-body">
+                <div class="alert alert-light border py-2">
+                    Ngày kết thúc hiện tại: <b>@DinhDang.Ngay(Model.NgayKetThucCu)</b> · Giá thuê hiện tại: <b>@DinhDang.Tien(Model.GiaThueCu)</b>
+                </div>
+                <form asp-action="GiaHan" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                    <input type="hidden" asp-for="MaHopDong" />
+                    <input type="hidden" asp-for="SoHopDong" />
+                    <input type="hidden" asp-for="TenPhong" />
+                    <input type="hidden" asp-for="NgayKetThucCu" />
+                    <input type="hidden" asp-for="GiaThueCu" />
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="NgayKetThucMoi" class="form-label"></label>
+                            <input asp-for="NgayKetThucMoi" type="date" min="@Model.NgayKetThucCu.AddDays(1).ToString("yyyy-MM-dd")" class="form-control" />
+                            <div class="form-text">Phải sau ngày @DinhDang.Ngay(Model.NgayKetThucCu).</div>
+                            <span asp-validation-for="NgayKetThucMoi" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="GiaThueMoi" class="form-label"></label>
+                            <input asp-for="GiaThueMoi" type="number" step="1000" min="0" class="form-control" />
+                            <div class="form-text">Giá mới áp dụng cho các hóa đơn lập sau khi gia hạn.</div>
+                            <span asp-validation-for="GiaThueMoi" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="GhiChu" class="form-label"></label>
+                        <input asp-for="GhiChu" class="form-control" />
+                    </div>
+                    <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Gia hạn</button>
+                    <a asp-action="ChiTiet" asp-route-id="@Model.MaHopDong" class="btn btn-outline-secondary">Quay lại</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

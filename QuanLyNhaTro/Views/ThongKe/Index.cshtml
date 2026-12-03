@@ -1,0 +1,109 @@
+﻿@model ThongKePhongVM
+@{
+    ViewData["Title"] = "Thống kê phòng trống";
+}
+<partial name="_TabThongKe" model="@("Phong")" />
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Tổng số phòng</div><div class="stat-value">@Model.TongPhong</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="small text-muted">Đang thuê / Trống / Bảo trì</div><div class="stat-value"><span class="text-primary">@Model.DangThue</span> / <span class="text-success">@Model.Trong</span> / <span class="text-warning">@Model.BaoTri</span></div></div></div></div>
+    <div class="col-12 col-md-6"><div class="card stat-card"><div class="card-body">
+        <div class="d-flex justify-content-between"><span class="small text-muted">Tỉ lệ lấp đầy toàn nhà</span><b class="fs-4">@DinhDang.PhanTram(Model.TiLeLapDay)</b></div>
+        <div class="progress mt-2" style="height: 12px"><div class="progress-bar" style="width:@((Model.TiLeLapDay * 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+    </div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-door-open me-1 text-success"></i>Danh sách phòng trống (@Model.PhongTrongs.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Phòng</th><th>Tầng</th><th>Loại phòng</th><th class="text-end">Diện tích</th><th class="tien">Giá thuê</th><th>Trả phòng gần nhất</th><th class="text-end">Số ngày đã trống</th><th></th></tr></thead>
+                    <tbody>
+                        @if (Model.PhongTrongs.Count == 0)
+                        {
+                            <tr><td colspan="8" class="text-center text-muted py-4">Không có phòng trống.</td></tr>
+                        }
+                        @foreach (var x in Model.PhongTrongs)
+                        {
+                            var p = x.Phong;
+                            <tr>
+                                <td class="fw-semibold"><a asp-controller="Phong" asp-action="ChiTiet" asp-route-id="@p.MaPhong">@p.TenPhong</a></td>
+                                <td>@p.Tang</td>
+                                <td>@p.LoaiPhong.TenLoaiPhong</td>
+                                <td class="text-end">@DinhDang.So(p.LoaiPhong.DienTich) m²</td>
+                                <td class="tien">@DinhDang.Tien(p.GiaThue)</td>
+                                <td>@(x.NgayTraPhongGanNhat.HasValue ? DinhDang.Ngay(x.NgayTraPhongGanNhat) : "–")</td>
+                                <td class="text-end">
+                                    @if (x.SoNgayTrong.HasValue) { <b>@x.SoNgayTrong</b> <span>ngày</span> }
+                                    else { <span class="badge text-bg-info">Chưa từng cho thuê</span> }
+                                </td>
+                                <td class="text-end"><a asp-controller="HopDong" asp-action="Tao" asp-route-maPhong="@p.MaPhong" class="btn btn-sm btn-outline-success text-nowrap"><i class="bi bi-file-earmark-plus"></i> Lập HĐ</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer small text-muted">Số ngày trống tính từ ngày trả phòng của hợp đồng gần nhất đến hôm nay.</div>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="bi bi-building me-1"></i>Tỉ lệ lấp đầy theo tầng</div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light"><tr><th>Tầng</th><th class="text-center">Tổng</th><th class="text-center">Đang thuê</th><th class="text-center">Trống</th><th class="text-center">Bảo trì</th><th style="width:40%">Tỉ lệ lấp đầy</th></tr></thead>
+                    <tbody>
+                        @foreach (var t in Model.TheoTang)
+                        {
+                            <tr>
+                                <td class="fw-semibold">Tầng @t.Tang</td>
+                                <td class="text-center">@t.TongPhong</td>
+                                <td class="text-center text-primary">@t.DangThue</td>
+                                <td class="text-center text-success">@t.Trong</td>
+                                <td class="text-center text-warning">@t.BaoTri</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress flex-grow-1" style="height:10px"><div class="progress-bar" style="width:@((t.TiLe * 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+                                        <b class="small" style="min-width:48px">@DinhDang.PhanTram(t.TiLe)</b>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Phòng theo trạng thái</div>
+            <div class="card-body"><canvas id="bieuDoTrangThai" height="260"></canvas></div>
+        </div>
+        <div class="card">
+            <div class="card-header">Lấp đầy theo tầng</div>
+            <div class="card-body"><canvas id="bieuDoTang" height="220"></canvas></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chart.js/dist/chart.umd.min.js"></script>
+    <script>
+        new Chart(document.getElementById('bieuDoTrangThai'), {
+            type: 'pie',
+            data: { labels: ['Đang thuê', 'Trống', 'Bảo trì'],
+                    datasets: [{ data: [@Model.DangThue, @Model.Trong, @Model.BaoTri], backgroundColor: ['#0d6efd', '#198754', '#ffc107'] }] },
+            options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+        new Chart(document.getElementById('bieuDoTang'), {
+            type: 'bar',
+            data: { labels: @Json.Serialize(Model.TheoTang.Select(t => "Tầng " + t.Tang)),
+                    datasets: [
+                        { label: 'Đang thuê', data: @Json.Serialize(Model.TheoTang.Select(t => t.DangThue)), backgroundColor: '#0d6efd' },
+                        { label: 'Trống', data: @Json.Serialize(Model.TheoTang.Select(t => t.Trong)), backgroundColor: '#198754' },
+                        { label: 'Bảo trì', data: @Json.Serialize(Model.TheoTang.Select(t => t.BaoTri)), backgroundColor: '#ffc107' }] },
+            options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } } },
+                       plugins: { legend: { position: 'bottom' } } }
+        });
+    </script>
+}

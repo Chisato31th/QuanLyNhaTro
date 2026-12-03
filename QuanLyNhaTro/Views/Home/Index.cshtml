@@ -1,0 +1,197 @@
+﻿@model DashboardVM
+@{
+    ViewData["Title"] = "Tổng quan";
+    var homNay = DateTime.Today;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h4 class="mb-0">Xin chào, @User.HoTen()!</h4>
+        <small class="text-muted">Tình hình nhà trọ hôm nay, @DinhDang.Ngay(homNay)</small>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-controller="ChiSo" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-lightning-charge"></i> Ghi chỉ số</a>
+        <a asp-controller="HoaDon" asp-action="HangLoat" class="btn btn-outline-primary"><i class="bi bi-collection"></i> Lập hóa đơn</a>
+        <a asp-controller="HopDong" asp-action="Tao" class="btn btn-primary"><i class="bi bi-file-earmark-plus"></i> Lập hợp đồng</a>
+    </div>
+</div>
+
+<!-- Thẻ số liệu -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-4 col-xl-2">
+        <a asp-controller="Phong" asp-action="Index" class="text-decoration-none text-reset">
+            <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-secondary-subtle text-secondary"><i class="bi bi-building"></i></div>
+                <div><div class="small text-muted">Tổng số phòng</div><div class="stat-value">@Model.TongPhong</div></div>
+            </div></div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <a asp-controller="Phong" asp-action="Index" asp-route-trangThai="DangThue" class="text-decoration-none text-reset">
+            <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-person-check"></i></div>
+                <div><div class="small text-muted">Đang thuê</div><div class="stat-value text-primary">@Model.DangThue</div></div>
+            </div></div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <a asp-controller="Phong" asp-action="Index" asp-route-trangThai="Trong" class="text-decoration-none text-reset">
+            <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-door-open"></i></div>
+                <div><div class="small text-muted">Phòng trống</div><div class="stat-value text-success">@Model.Trong</div></div>
+            </div></div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <a asp-controller="Phong" asp-action="Index" asp-route-trangThai="BaoTri" class="text-decoration-none text-reset">
+            <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-tools"></i></div>
+                <div><div class="small text-muted">Bảo trì</div><div class="stat-value text-warning">@Model.BaoTri</div></div>
+            </div></div>
+        </a>
+    </div>
+    <div class="col-12 col-md-8 col-xl-4">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="d-flex justify-content-between"><span class="small text-muted">Tỉ lệ lấp đầy</span><b class="fs-4">@DinhDang.PhanTram(Model.TiLeLapDay)</b></div>
+            <div class="progress mt-2" style="height: 12px">
+                <div class="progress-bar bg-primary" style="width:@((Model.TiLeLapDay * 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))%"></div>
+            </div>
+            <div class="small text-muted mt-1">@Model.DangThue/@Model.TongPhong phòng đang cho thuê</div>
+        </div></div>
+    </div>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <a asp-controller="ThanhToan" asp-action="Index" asp-route-tuNgay="@(new DateTime(homNay.Year, homNay.Month, 1).ToString("yyyy-MM-dd"))" asp-route-denNgay="@homNay.ToString("yyyy-MM-dd")" class="text-decoration-none text-reset">
+            <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-cash-stack"></i></div>
+                <div><div class="small text-muted">Thực thu tháng @homNay.Month/@homNay.Year</div><div class="stat-value text-success">@DinhDang.Tien(Model.ThucThuThangNay)</div></div>
+            </div></div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-controller="CongNo" asp-action="Index" class="text-decoration-none text-reset">
+            <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-exclamation-diamond"></i></div>
+                <div><div class="small text-muted">Tổng công nợ (@Model.SoHoaDonNo hóa đơn)</div><div class="stat-value text-danger">@DinhDang.Tien(Model.TongCongNo)</div></div>
+            </div></div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-controller="CongNo" asp-action="Index" asp-route-chiQuaHan="true" class="text-decoration-none text-reset">
+            <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-alarm"></i></div>
+                <div><div class="small text-muted">Hóa đơn quá hạn</div><div class="stat-value text-danger">@Model.SoHoaDonQuaHan</div></div>
+            </div></div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <span><i class="bi bi-hourglass-split me-1 text-warning"></i>Hợp đồng sắp hết hạn (30 ngày)</span>
+                <a asp-controller="HopDong" asp-action="Index" asp-route-trangThai="SapHetHan" class="small">Xem tất cả</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>Số HĐ</th><th>Phòng</th><th>Đại diện</th><th>Hết hạn</th><th></th></tr></thead>
+                    <tbody>
+                        @if (Model.HopDongSapHetHan.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-3">Không có hợp đồng nào sắp hết hạn.</td></tr>
+                        }
+                        @foreach (var h in Model.HopDongSapHetHan)
+                        {
+                            var con = (h.NgayKetThuc - homNay).Days;
+                            <tr>
+                                <td><a asp-controller="HopDong" asp-action="ChiTiet" asp-route-id="@h.MaHopDong">@h.SoHopDong</a></td>
+                                <td>@h.Phong.TenPhong</td>
+                                <td>@h.KhachDaiDien.HoTen</td>
+                                <td>@DinhDang.Ngay(h.NgayKetThuc)
+                                    @if (con < 0) { <span class="badge text-bg-danger">Quá hạn @(-con) ngày</span> }
+                                    else { <span class="badge text-bg-warning">còn @con ngày</span> }
+                                </td>
+                                <td class="text-end"><a asp-controller="HopDong" asp-action="GiaHan" asp-route-id="@h.MaHopDong" class="btn btn-sm btn-outline-primary">Gia hạn</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <span><i class="bi bi-trophy me-1 text-danger"></i>Top 5 phòng nợ nhiều nhất</span>
+                <a asp-controller="CongNo" asp-action="Index" class="small">Công nợ</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>#</th><th>Phòng</th><th>Đại diện</th><th class="text-center">Số HĐ</th><th class="tien">Còn nợ</th></tr></thead>
+                    <tbody>
+                        @if (Model.Top5No.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-3">Không có công nợ.</td></tr>
+                        }
+                        @for (int i = 0; i < Model.Top5No.Count; i++)
+                        {
+                            var x = Model.Top5No[i];
+                            <tr>
+                                <td>@(i + 1)</td>
+                                <td class="fw-semibold"><a asp-controller="CongNo" asp-action="Index" asp-route-maPhong="@x.MaPhong">@x.TenPhong</a></td>
+                                <td>@x.NguoiDaiDien</td>
+                                <td class="text-center">@x.SoHoaDon</td>
+                                <td class="tien text-danger fw-semibold">@DinhDang.Tien(x.TongNo)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <span><i class="bi bi-lightning-charge me-1 text-warning"></i>Phòng chưa ghi chỉ số kỳ @DinhDang.Ky(Model.ThangKyTruoc, Model.NamKyTruoc)</span>
+                <a asp-controller="ChiSo" asp-action="Index" asp-route-thang="@Model.ThangKyTruoc" asp-route-nam="@Model.NamKyTruoc" class="small">Ghi chỉ số</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                @if (Model.PhongChuaGhiChiSo.Count == 0)
+                {
+                    <li class="list-group-item text-success"><i class="bi bi-check-circle me-1"></i>Tất cả phòng đã được ghi chỉ số kỳ @DinhDang.Ky(Model.ThangKyTruoc, Model.NamKyTruoc).</li>
+                }
+                @foreach (var h in Model.PhongChuaGhiChiSo)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><b>@h.Phong.TenPhong</b> – @h.KhachDaiDien.HoTen</span>
+                        <span class="badge text-bg-warning align-self-center">Chưa ghi</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <span><i class="bi bi-bar-chart me-1 text-success"></i>Thực thu 6 tháng gần đây</span>
+                <a asp-controller="ThongKe" asp-action="DoanhThu" class="small">Thống kê doanh thu</a>
+            </div>
+            <div class="card-body"><canvas id="bieuDoThu" height="200"></canvas></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chart.js/dist/chart.umd.min.js"></script>
+    <script>
+        new Chart(document.getElementById('bieuDoThu'), {
+            type: 'bar',
+            data: { labels: @Json.Serialize(Model.NhanThucThu6Thang),
+                    datasets: [{ label: 'Thực thu', data: @Json.Serialize(Model.ThucThu6Thang), backgroundColor: 'rgba(25,135,84,.7)' }] },
+            options: { maintainAspectRatio: false, plugins: { legend: { display: false },
+                       tooltip: { callbacks: { label: c => dinhDangTien(c.parsed.y) } } },
+                       scales: { y: { beginAtZero: true, ticks: { callback: v => (v / 1e6).toLocaleString('vi-VN') + ' tr' } } } }
+        });
+    </script>
+}

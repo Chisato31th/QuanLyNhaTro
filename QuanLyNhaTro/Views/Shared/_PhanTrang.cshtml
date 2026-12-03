@@ -1,0 +1,30 @@
+﻿@model ThongTinPhanTrang
+@* Thanh phân trang: giữ nguyên các tham số lọc trên query string, chỉ thay "trang" *@
+@{
+    string LinkTrang(int trang)
+    {
+        var q = Context.Request.Query.Where(x => !string.Equals(x.Key, "trang", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(x => x.Value.Select(v => $"{Uri.EscapeDataString(x.Key)}={Uri.EscapeDataString(v ?? "")}"))
+            .Append($"trang={trang}");
+        return Context.Request.Path + "?" + string.Join("&", q);
+    }
+    int tu = Math.Max(1, Model.Trang - 2), den = Math.Min(Model.TongSoTrang, Model.Trang + 2);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+    <small class="text-muted">Tổng: <b>@Model.TongSoDong</b> dòng · Trang @Model.Trang/@Model.TongSoTrang</small>
+    @if (Model.TongSoTrang > 1)
+    {
+        <nav aria-label="Phân trang">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(Model.Trang == 1 ? "disabled" : "")"><a class="page-link" href="@LinkTrang(1)" aria-label="Trang đầu">&laquo;</a></li>
+                <li class="page-item @(Model.Trang == 1 ? "disabled" : "")"><a class="page-link" href="@LinkTrang(Model.Trang - 1)" aria-label="Trang trước">&lsaquo;</a></li>
+                @for (int i = tu; i <= den; i++)
+                {
+                    <li class="page-item @(i == Model.Trang ? "active" : "")"><a class="page-link" href="@LinkTrang(i)">@i</a></li>
+                }
+                <li class="page-item @(Model.Trang == Model.TongSoTrang ? "disabled" : "")"><a class="page-link" href="@LinkTrang(Model.Trang + 1)" aria-label="Trang sau">&rsaquo;</a></li>
+                <li class="page-item @(Model.Trang == Model.TongSoTrang ? "disabled" : "")"><a class="page-link" href="@LinkTrang(Model.TongSoTrang)" aria-label="Trang cuối">&raquo;</a></li>
+            </ul>
+        </nav>
+    }
+</div>

@@ -1,0 +1,121 @@
+@model DichVuIndexVM
+@{
+    ViewData["Title"] = "Dịch vụ & Đơn giá";
+    var laAdmin = User.LaAdmin();
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-sliders me-2"></i>Dịch vụ &amp; Đơn giá</h4>
+    <div class="d-flex gap-2">
+        <a asp-action="LichSuGia" class="btn btn-outline-secondary"><i class="bi bi-clock-history me-1"></i>Lịch sử thay đổi giá</a>
+        @if (laAdmin)
+        {
+            <a asp-action="Them" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Thêm dịch vụ</a>
+        }
+    </div>
+</div>
+@if (!laAdmin)
+{
+    <div class="alert alert-info py-2"><i class="bi bi-eye me-1"></i>Bạn đang xem ở chế độ chỉ đọc. Chỉ chủ nhà (Admin) được thay đổi đơn giá và dịch vụ.</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">Danh sách dịch vụ</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Mã</th><th>Tên dịch vụ</th><th>Đơn vị tính</th><th class="tien">Đơn giá</th><th>Cách tính</th><th class="text-center">HĐ đăng ký</th><th>Trạng thái</th><th>Mô tả</th>@if (laAdmin) { <th class="text-end">Thao tác</th> }</tr>
+            </thead>
+            <tbody>
+                @foreach (var x in Model.DichVus)
+                {
+                    var d = x.DichVu;
+                    var batBuoc = DichVuBatBuoc.LaBatBuoc(d.MaCode);
+                    <tr class="@(d.DangApDung ? "" : "text-muted")">
+                        <td><code>@d.MaCode</code> @if (batBuoc) { <i class="bi bi-lock-fill text-secondary" title="Dịch vụ bắt buộc"></i> }</td>
+                        <td class="fw-semibold">@d.TenDichVu</td>
+                        <td>@d.DonViTinh</td>
+                        <td class="tien fw-semibold">@DinhDang.Tien(d.DonGia)</td>
+                        <td><span class="badge text-bg-@CachTinhDichVu.Mau(d.CachTinh)">@CachTinhDichVu.Nhan(d.CachTinh)</span></td>
+                        <td class="text-center">@(batBuoc ? "Tất cả" : x.SoHopDongDangKy.ToString())</td>
+                        <td>
+                            @if (d.DangApDung) { <span class="badge text-bg-success">Đang áp dụng</span> }
+                            else { <span class="badge text-bg-secondary">Ngưng áp dụng</span> }
+                        </td>
+                        <td class="small">@d.MoTa</td>
+                        @if (laAdmin)
+                        {
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Sua" asp-route-id="@d.MaDichVu" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Sửa giá</a>
+                                @if (!batBuoc)
+                                {
+                                    <form asp-action="BatTat" asp-route-id="@d.MaDichVu" method="post" class="d-inline"
+                                          data-confirm="@(d.DangApDung ? $"Ngưng áp dụng dịch vụ \"{d.TenDichVu}\"? Các hóa đơn lập sau sẽ không tính dịch vụ này." : $"Bật lại dịch vụ \"{d.TenDichVu}\"?")"
+                                          data-confirm-button="@(d.DangApDung ? "Ngưng áp dụng" : "Bật lại")">
+                                        <button class="btn btn-sm @(d.DangApDung ? "btn-outline-warning" : "btn-outline-success")">
+                                            <i class="bi @(d.DangApDung ? "bi-pause-circle" : "bi-play-circle")"></i> @(d.DangApDung ? "Ngưng" : "Bật")
+                                        </button>
+                                    </form>
+                                    <form asp-action="Xoa" asp-route-id="@d.MaDichVu" method="post" class="d-inline"
+                                          data-confirm="Xóa dịch vụ &quot;@d.TenDichVu&quot;? Thao tác này không thể hoàn tác.">
+                                        <button class="btn btn-sm btn-outline-danger" disabled="@x.DaCoTrongHoaDon" title="@(x.DaCoTrongHoaDon ? "Đã có trong hóa đơn – chỉ được ngưng áp dụng" : null)"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer small text-muted">
+        <i class="bi bi-info-circle me-1"></i>Điện và nước luôn được áp dụng cho mọi hợp đồng. Giá mới chỉ áp dụng cho hóa đơn lập sau thời điểm thay đổi; hóa đơn cũ giữ nguyên đơn giá đã lưu.
+        Dịch vụ đã xuất hiện trong hóa đơn không được xóa, chỉ được ngưng áp dụng.
+    </div>
+</div>
+
+<!-- Xem nhanh giá thuê -->
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-grid-3x3-gap me-2"></i>Giá thuê theo loại phòng</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>Loại phòng</th><th class="tien">Giá mặc định</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var l in Model.LoaiPhongs)
+                        {
+                            <tr>
+                                <td>@l.TenLoaiPhong</td>
+                                <td class="tien">@DinhDang.Tien(l.GiaThueMacDinh)</td>
+                                <td class="text-end"><a asp-controller="LoaiPhong" asp-action="Sua" asp-route-id="@l.MaLoaiPhong" class="small"><i class="bi bi-pencil"></i> Sửa</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-door-open me-2"></i>Giá thuê từng phòng</div>
+            <div class="table-responsive" style="max-height: 360px">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light sticky-top"><tr><th>Phòng</th><th>Loại</th><th>Trạng thái</th><th class="tien">Giá thuê</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var p in Model.Phongs)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@p.TenPhong</td>
+                                <td>@p.LoaiPhong.TenLoaiPhong</td>
+                                <td><span class="badge text-bg-@TrangThaiPhong.Mau(p.TrangThai)">@TrangThaiPhong.Nhan(p.TrangThai)</span></td>
+                                <td class="tien">@DinhDang.Tien(p.GiaThue)</td>
+                                <td class="text-end"><a asp-controller="Phong" asp-action="Sua" asp-route-id="@p.MaPhong" class="small"><i class="bi bi-pencil"></i> Sửa</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer small text-muted"><i class="bi bi-info-circle me-1"></i>Đổi giá phòng không làm thay đổi giá trong hợp đồng đang hiệu lực.</div>
+        </div>
+    </div>
+</div>

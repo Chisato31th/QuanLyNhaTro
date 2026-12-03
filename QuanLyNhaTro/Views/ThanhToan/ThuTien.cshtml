@@ -1,0 +1,61 @@
+@model ThuTienVM
+@{
+    var h = Model.HoaDon;
+    var f = Model.Form;
+    ViewData["Title"] = $"Thu tiền {h.SoHoaDon}";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-cash-coin me-2"></i>Ghi nhận thanh toán – hóa đơn <a asp-controller="HoaDon" asp-action="ChiTiet" asp-route-id="@h.MaHoaDon">@h.SoHoaDon</a></div>
+            <div class="card-body">
+                <div class="row mb-3 small">
+                    <div class="col-sm-6">Phòng: <b>@h.Phong.TenPhong</b> · Kỳ @DinhDang.Ky(h.Thang, h.Nam)<br />Đại diện: <b>@h.HopDong.KhachDaiDien.HoTen</b> (@h.HopDong.KhachDaiDien.SoDienThoai)</div>
+                    <div class="col-sm-6 text-sm-end">Tổng tiền: <b>@DinhDang.Tien(h.TongTien)</b><br />Đã thu: <b class="text-success">@DinhDang.Tien(h.DaThanhToan)</b> · Còn nợ: <b class="text-danger">@DinhDang.Tien(Model.ConNo)</b></div>
+                </div>
+                @if (h.TrangThai == TrangThaiHoaDon.DaHuy || Model.ConNo <= 0)
+                {
+                    <div class="alert alert-info">Hóa đơn @(h.TrangThai == TrangThaiHoaDon.DaHuy ? "đã hủy" : "đã thanh toán đủ"), không cần thu thêm.</div>
+                }
+                else
+                {
+                    <form asp-action="ThuTien" method="post">
+                        <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+                        <input type="hidden" name="MaHoaDon" value="@h.MaHoaDon" />
+                        <input type="hidden" name="ReturnUrl" value="@f.ReturnUrl" />
+                        <div class="row">
+                            <div class="col-sm-6 mb-3">
+                                <label class="form-label">Số tiền (₫)</label>
+                                <input type="number" name="SoTien" value="@f.SoTien?.ToString("0")" min="1" max="@Model.ConNo.ToString("0")" class="form-control" required />
+                                <div class="form-text">Mặc định = số còn nợ. Tối đa @DinhDang.Tien(Model.ConNo).</div>
+                            </div>
+                            <div class="col-sm-6 mb-3">
+                                <label class="form-label">Ngày thanh toán</label>
+                                <input type="date" name="NgayThanhToan" value="@f.NgayThanhToan?.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phương thức</label>
+                            <div>
+                                @foreach (var p in PhuongThucThanhToan.TatCa)
+                                {
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="PhuongThuc" id="pt_@p" value="@p" checked="@(f.PhuongThuc == p)" />
+                                        <label class="form-check-label" for="pt_@p">@PhuongThucThanhToan.Nhan(p)</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ghi chú</label>
+                            <input name="GhiChu" value="@f.GhiChu" maxlength="300" class="form-control" />
+                        </div>
+                        <p class="small text-muted">Người thu: <b>@User.HoTen()</b></p>
+                        <button class="btn btn-success"><i class="bi bi-check2-circle me-1"></i>Ghi nhận thanh toán</button>
+                        <a asp-controller="CongNo" asp-action="Index" class="btn btn-outline-secondary">Quay lại Công nợ</a>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
